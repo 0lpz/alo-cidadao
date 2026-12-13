@@ -17,7 +17,7 @@ O **Alô Cidadão** é um site onde o morador **registra problemas públicos da 
 | 🕓 **Histórico** | Cada mudança vira um item numa linha do tempo, com data, situação e autor. |
 | 🗺️ **Mapa geral** | Todas as denúncias como pontos no mapa da Bahia, coloridos pela categoria. |
 | 🎨 **Design novo** | A mesma identidade do Enzo, mais moderna, com página própria para cada denúncia e versão para celular. |
-| 🌐 **Hospedagem** | O site pode ir para a internet (Render) com banco PostgreSQL (Supabase). |
+| 🌐 **Hospedagem** | O site está na internet: https://alo-cidadao.onrender.com (Render + banco PostgreSQL no Supabase). |
 
 ---
 
@@ -160,12 +160,23 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 
 ## 7. ROTEIRO DA APRESENTAÇÃO (~13 minutos + perguntas)
 
+| Ordem | Quem | Slides | O quê | Tempo |
+|---|---|---|---|---|
+| 1 | **Jadson** | 1 a 5 | Abertura, problema, solução, tecnologias, banco de dados | ~3,5 min |
+| 2 | **Enzo** | 6 + site | Design, criar conta, ADICIONAR, BUSCAR, mapa | ~4 min |
+| 3 | **Arthur** | 7 + site, 8 e 9 | ATUALIZAR, painel, histórico, REMOVER, segurança, hospedagem | ~4,5 min |
+| 4 | **Jadson** | 10 e 11 | Resumo, próximos passos, obrigado e perguntas | ~1 min |
+
+> O mesmo roteiro está nas **anotações de cada slide** do PowerPoint.
+
 ### Antes de começar (checklist do dia)
-- [ ] **No computador da apresentação:** apaguem `banco/alocidadao.db`, rodem o `INICIAR.bat` e deixem o site aberto em http://localhost:3000. Se forem usar o site da internet, abram o link **5 minutos antes**, porque o Render grátis "dorme" e demora para acordar.
-- [ ] Deixem **duas abas** abertas: uma deslogada (para o Enzo criar a conta ao vivo) e o **PowerPoint**.
+- [ ] **Usem o site da internet:** https://alo-cidadao.onrender.com. Abram o link **5 minutos antes**, porque o Render grátis "dorme" e demora uns 50 segundos para acordar.
+- [ ] Deixem abertos o **PowerPoint** e o **navegador com o site, deslogado** (o Enzo cria a conta ao vivo). Troquem entre os dois com **Alt+Tab**.
+- [ ] O **Arthur** precisa da senha da prefeitura do site da internet: ela está no arquivo **LEIA PRIMEIRO.txt** (não publiquem essa senha).
 - [ ] Combinem quem passa os slides. Sugestão: quem está falando segura o controle ou o mouse.
 - [ ] Zoom do navegador em **110–125%**, para a turma conseguir ler.
-- [ ] **Plano B:** se a internet cair, rodem localmente (`INICIAR.bat`). Mapa e fontes podem não carregar, mas as 4 operações funcionam sem internet.
+- [ ] **Plano B:** se a internet cair, rodem no computador (`INICIAR.bat`, depois http://localhost:3000). Lá a senha da prefeitura é `prefeitura123`. O mapa e as fontes podem não carregar, mas as 4 operações funcionam sem internet.
+- [ ] **Abram o PowerPoint em "Modo de Exibição do Apresentador"** (aba Apresentação de Slides): assim quem fala vê as anotações com o roteiro na tela do computador, e a turma vê só o slide.
 - [ ] Ensaiem pelo menos **uma vez cronometrando**.
 
 ### Dicas de como falar (para os três)
@@ -179,11 +190,11 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 
 ---
 
-### 👤 JADSON — Abertura, problema, tecnologias e banco de dados (~4 min)
+### 👤 JADSON — Abertura, problema, tecnologias e banco de dados (~3,5 min)
 **Slides 1 a 5** · Tom: confiante e animado; você abre e define o clima.
 
 **[Slide 1 — Capa]**
-> "Bom dia, professor, bom dia, pessoal. Nós somos o Jadson, o Enzo e o Arthur, e vamos apresentar o **Alô Cidadão**."
+> "Bom dia *(ou boa tarde)*, professor, bom dia, pessoal. Nós somos o Jadson, o Enzo e o Arthur, e vamos apresentar o **Alô Cidadão**."
 
 **[Slide 2 — O problema]**
 > "Todo mundo aqui já passou por uma rua esburacada, um poste apagado ou lixo acumulado. O problema é que o morador **não tem um lugar simples para reclamar e acompanhar** se aquilo vai ser resolvido. Ele liga, ninguém atende, e não fica registro de nada."
@@ -206,7 +217,7 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 
 ---
 
-### 👤 ENZO — O design, ADICIONAR, BUSCAR e o mapa (~4,5 min)
+### 👤 ENZO — O design, ADICIONAR, BUSCAR e o mapa (~4 min)
 **Slide 6, depois o site ao vivo** · Tom: orgulho do design. O visual foi você que criou, então fale com propriedade.
 
 **[Slide 6 — O site / design]**
@@ -232,19 +243,19 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 **[SITE — MAPA]** *(clique em **Mapa**)*
 > "Esse é o **mapa geral**: cada ponto é uma denúncia, a cor é a categoria e o tamanho é o número de apoios. Eu posso esconder categorias aqui do lado." *(desmarque uma)* "E clicando no ponto, abre um resumo." *(clique num ponto)*
 
-**Passagem:**
+**Passagem** *(continue no navegador e entregue o mouse)*:
 > "Agora o **Arthur** vai mostrar como a denúncia é **atualizada** até ser resolvida, e como a gente **remove**."
 
 ---
 
 ### 👤 ARTHUR — ATUALIZAR, histórico, painel da prefeitura, REMOVER e segurança (~4,5 min)
-**Site ao vivo, depois slides 7 e 8** · Tom: calmo e técnico. Você mostra "como funciona por dentro".
+**Site ao vivo (slide 7 tem o roteiro), depois slides 8 e 9** · Tom: calmo e técnico. Você mostra "como funciona por dentro".
 
 **[SITE — ATUALIZAR como morador]** *(abra a denúncia que o Enzo criou)*
 > "Terceira operação: **ATUALIZAR**. Como o Enzo é o autor, aparece o botão **Editar**. Eu posso corrigir os dados e mudar a situação." *(abra a edição, mude algo na descrição, salve)*
 > "Isso faz um **UPDATE** na tabela de denúncias."
 
-**[SITE — Painel da prefeitura]** *(saia da conta; entre com `prefeitura@alocidadao.com` / `prefeitura123`; abra **Painel da prefeitura** no menu do usuário)*
+**[SITE — Painel da prefeitura]** *(menu do usuário → Sair; Entrar com `prefeitura@alocidadao.com` e a senha do **LEIA PRIMEIRO.txt** — no plano B, `prefeitura123`; depois menu do usuário → **Painel da prefeitura**)*
 > "Agora eu entrei como a **prefeitura**. Ela tem esse painel: os números por situação, e a lista de denúncias. Vou pegar a denúncia do Enzo, mudar para **'Em andamento'** e escrever: *'Equipe enviada ao local'*." *(salve)*
 > "Agora vou abrir a denúncia…" *(clique no título)* "…olha o **histórico**: aparece a mudança, com a data e quem fez. Toda atualização grava uma linha na tabela **histórico**."
 > *(Volte ao painel e marque **Solucionada**, se der tempo.)* "E a barra de andamento aqui do lado vai completando."
@@ -252,13 +263,16 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 **[SITE — REMOVER]** *(na página da denúncia)*
 > "Última operação: **REMOVER**. Clico em **Excluir**, confirmo…" *(confirme)* "…e ela sumiu da lista e das estatísticas. É um **DELETE** no banco, e o histórico dela é apagado junto, automaticamente, por causa do **ON DELETE CASCADE**."
 
-**[Slide 7 — Segurança]**
+*(volte para o PowerPoint com Alt+Tab e vá para o slide 8)*
+
+**[Slide 8 — Segurança]**
 > "Agora, segurança. Primeiro: a senha **nunca** é guardada como a pessoa digitou. A gente guarda um **hash**, um código que não dá para desfazer. Se alguém roubar o banco, não vê as senhas."
-> "Segundo: **permissões**. Qualquer um pode ver, mas só o **autor** ou a **prefeitura** podem editar e apagar. E quem confere isso é o **servidor**, não só o botão na tela."
+> "Segundo: **permissões**. Qualquer um pode ver e buscar; para adicionar precisa estar logado; e só o **autor** ou a **prefeitura** podem editar e apagar. E quem confere isso é o **servidor**, não só o botão na tela."
 > "Terceiro: proteção contra **SQL Injection**. O texto que o usuário digita nunca vira comando SQL, porque usamos parâmetros, esses pontos de interrogação."
 
-**[Slide 8 — Hospedagem]**
-> "E o site está na **internet**: o servidor roda no **Render** e o banco é um **PostgreSQL no Supabase**. Os dados ficam salvos mesmo se o servidor reiniciar." *(se tiver o link, mostre o QR code ou o endereço)*
+**[Slide 9 — Hospedagem]**
+> "E o site está na **internet**: o código fica no **GitHub**, o servidor roda no **Render** e o banco é um **PostgreSQL no Supabase**. Os dados ficam salvos mesmo se o servidor reiniciar."
+> "Quem quiser pode abrir agora no celular: é só apontar a câmera para esse **QR code**." *(espere uns segundos)*
 
 **Passagem:**
 > "Para fechar, volto para o **Jadson**."
@@ -266,13 +280,13 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 ---
 
 ### 👤 JADSON — Encerramento (~1 min)
-**Slides 9 e 10**
+**Slides 10 e 11**
 
-**[Slide 9 — Resumo / próximos passos]**
+**[Slide 10 — Resumo / próximos passos]**
 > "Resumindo: o Alô Cidadão tem as **quatro operações**, adicionar, buscar, atualizar e remover, funcionando num **banco de dados com cinco tabelas relacionadas**, com login, histórico, mapa e painel da prefeitura."
 > "Como próximos passos, a gente pensou em **enviar a denúncia direto para a prefeitura por e-mail**, **notificar** quem apoiou quando a situação mudar, e um **app de celular**."
 
-**[Slide 10 — Obrigado]**
+**[Slide 11 — Obrigado]**
 > "É isso. Obrigado pela atenção. Estamos abertos a perguntas."
 
 **Na hora das perguntas:** quem souber responde. Regra combinada: **banco e tecnologias → Jadson**, **telas e design → Enzo**, **código, segurança e hospedagem → Arthur**. Se ninguém souber: *"Boa pergunta. Não implementamos isso ainda, mas seria feito assim…"*
@@ -305,10 +319,13 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 
 ## 9. Hospedagem (resumo)
 
-O passo a passo completo está no **README.md**. Em resumo:
-1. **GitHub:** guarda o código.
-2. **Supabase:** guarda o banco PostgreSQL. Use a connection string do **Session pooler**.
-3. **Render:** roda o `server.js`. Em *Environment*, a variável `DATABASE_URL` liga o site ao Supabase.
+O site já está no ar:
+- **Site:** https://alo-cidadao.onrender.com
+- **Código:** https://github.com/0lpz/alo-cidadao (cada envio novo para o GitHub atualiza o site sozinho)
+- **Banco:** PostgreSQL no Supabase (projeto `alo-cidadao`, região São Paulo)
+- **Servidor:** Render (serviço `alo-cidadao`; a variável `DATABASE_URL` liga o site ao Supabase)
+
+O passo a passo para montar tudo do zero está no **README.md**.
 
 O Render grátis "dorme" depois de 15 minutos sem visitas: abram o site **5 minutos antes** de apresentar.
 
