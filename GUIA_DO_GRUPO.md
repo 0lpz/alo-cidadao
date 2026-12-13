@@ -321,7 +321,7 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 
 O site já está no ar:
 - **Site:** https://alo-cidadao.onrender.com
-- **Código:** https://github.com/0lpz/alo-cidadao (cada envio novo para o GitHub atualiza o site sozinho)
+- **Código:** https://github.com/0lpz/alo-cidadao (depois de enviar código novo, abra o serviço no Render e clique em **Manual Deploy → Deploy latest commit**)
 - **Banco:** PostgreSQL no Supabase (projeto `alo-cidadao`, região São Paulo)
 - **Servidor:** Render (serviço `alo-cidadao`; a variável `DATABASE_URL` liga o site ao Supabase)
 

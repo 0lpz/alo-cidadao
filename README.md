@@ -52,6 +52,7 @@ As tabelas são criadas sozinhas na primeira vez que o site sobe.
 3. O Render pede dois valores: `DATABASE_URL` (a connection string do Supabase) e `ADMIN_SENHA` (a senha da conta da prefeitura). Cole os dois e clique em **Deploy Blueprint**.
 4. Para mudar depois: serviço **alo-cidadao → Environment**. O login da prefeitura é `prefeitura@alocidadao.com`.
 5. O endereço do site aparece no topo da página do serviço (ex.: `https://alo-cidadao.onrender.com`).
+6. **Para atualizar o site** depois de enviar código novo ao GitHub: abra o serviço e clique em **Manual Deploy → Deploy latest commit**.
 
 **Plano grátis do Render:** quando o site fica 15 minutos sem visitas, ele "dorme". A primeira visita depois disso demora uns 50 segundos. **Abram o site uns 5 minutos antes de apresentar.**
 
