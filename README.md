@@ -49,9 +49,8 @@ As tabelas são criadas sozinhas na primeira vez que o site sobe.
 ### 3. Publicar no Render
 1. Crie uma conta em https://render.com (dá para entrar com o GitHub).
 2. **New + → Blueprint**, escolha o repositório. O Render lê o arquivo `render.yaml`.
-3. Depois de criado, abra o serviço **alo-cidadao → Environment → Add variable**:
-   `DATABASE_URL` = a connection string do Supabase. Salve. O site reinicia sozinho.
-4. A senha da prefeitura fica em **Environment → ADMIN_SENHA** (o Render gerou uma aleatória). O login é `prefeitura@alocidadao.com`.
+3. O Render pede dois valores: `DATABASE_URL` (a connection string do Supabase) e `ADMIN_SENHA` (a senha da conta da prefeitura). Cole os dois e clique em **Deploy Blueprint**.
+4. Para mudar depois: serviço **alo-cidadao → Environment**. O login da prefeitura é `prefeitura@alocidadao.com`.
 5. O endereço do site aparece no topo da página do serviço (ex.: `https://alo-cidadao.onrender.com`).
 
 **Plano grátis do Render:** quando o site fica 15 minutos sem visitas, ele "dorme". A primeira visita depois disso demora uns 50 segundos. **Abram o site uns 5 minutos antes de apresentar.**

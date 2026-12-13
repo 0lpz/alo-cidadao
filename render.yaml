@@ -17,7 +17,7 @@ services:
         generateValue: true
       - key: ADMIN_EMAIL           # login da conta da prefeitura
         value: prefeitura@alocidadao.com
-      - key: ADMIN_SENHA           # senha da prefeitura: o Render cria uma aleatória (veja em Environment)
-        generateValue: true
-      # DATABASE_URL: adicione depois em Environment com o endereço do Postgres (Supabase).
-      # Sem ela, o site funciona com SQLite, mas os dados voltam ao início quando o servidor reinicia.
+      - key: ADMIN_SENHA           # senha da conta da prefeitura (o Render pergunta ao criar)
+        sync: false
+      - key: DATABASE_URL          # endereço do PostgreSQL no Supabase (o Render pergunta ao criar)
+        sync: false                # sem ela o site usa SQLite e os dados voltam ao início ao reiniciar
