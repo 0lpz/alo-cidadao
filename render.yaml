@@ -1,0 +1,23 @@
+# Configuração do Render (hospedagem gratuita).
+# No Render: New + > Blueprint > escolha o repositório do GitHub. Ele lê este arquivo.
+services:
+  - type: web
+    name: alo-cidadao
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/saude
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET        # chave que assina os cookies de login
+        generateValue: true
+      - key: ADMIN_EMAIL           # login da conta da prefeitura
+        value: prefeitura@alocidadao.com
+      - key: ADMIN_SENHA           # senha da prefeitura: o Render cria uma aleatória (veja em Environment)
+        generateValue: true
+      # DATABASE_URL: adicione depois em Environment com o endereço do Postgres (Supabase).
+      # Sem ela, o site funciona com SQLite, mas os dados voltam ao início quando o servidor reinicia.

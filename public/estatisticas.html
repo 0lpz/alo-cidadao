@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estatísticas — Alô Cidadão</title>
+<meta name="description" content="Alô Cidadão: registre e acompanhe problemas públicos nas cidades da Bahia.">
+<meta name="theme-color" content="#0B2333">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header" class="site"></header>
+<main>
+<section>
+  <div class="wrap">
+    <div class="section-head"><div><span class="kicker">Panorama do estado</span><h2>Estatísticas</h2>
+      <p>Todos os números são calculados pelo próprio banco de dados (COUNT + GROUP BY).</p></div></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="stats-grid">
+      <div class="panel"><h3>Top 10 cidades</h3><div id="cityBars"></div></div>
+      <div>
+        <div class="panel"><h3>Por categoria</h3><div id="catBars"></div></div>
+        <div class="panel"><h3>Por situação</h3><div id="statusBars"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer id="site-footer" class="site"></footer>
+
+<script src="app.js"></script>
+<script>
+  function barras(lista, cor){
+    if(!lista.length) return '<p style="color:var(--text-muted)">Nenhuma denúncia ainda.</p>';
+    const max = Math.max(...lista.map(i=>i.total), 1);
+    return lista.map(i=>`
+      <div class="bar-row">
+        <span title="${escapeHtml(i.nome)}">${escapeHtml(i.nome)}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${i.total/max*100}%;background:${cor(i)}"></div></div>
+        <span class="bar-count">${i.total}</span>
+      </div>`).join("");
+  }
+  api.estatisticas().then(s=>{
+    const pct = s.total ? Math.round(s.solucionadas / s.total * 100) : 0;
+    kpis.innerHTML = [[s.total,"Denúncias"],[s.solucionadas,"Solucionadas"],[pct+"%","Taxa de solução"],[s.cidades,"Cidades atendidas"]]
+      .map(([n,l])=>`<div class="kpi"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
+    cityBars.innerHTML = barras(s.porCidade, ()=>"var(--blue)");
+    catBars.innerHTML = barras(s.porCategoria, i=>i.cor);
+    statusBars.innerHTML = barras(s.porSituacao, i=>STATUS_COR[i.nome]);
+  }).catch(e=>showToast("Erro: "+e.message, true));
+</script>
+</body>
+</html>

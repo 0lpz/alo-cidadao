@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel da prefeitura — Alô Cidadão</title>
+<meta name="description" content="Alô Cidadão: registre e acompanhe problemas públicos nas cidades da Bahia.">
+<meta name="theme-color" content="#0B2333">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header" class="site"></header>
+<main>
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">Área restrita</span><h2>🏛️ Painel da prefeitura</h2>
+        <p>Atualize a situação das denúncias. Cada mudança fica registrada no histórico, com a sua observação.</p></div>
+    </div>
+    <div id="bloqueio" class="empty-state" style="display:none"><h3>Acesso só para a prefeitura</h3><p>Entre com a conta da prefeitura para usar o painel.</p></div>
+    <div id="painel" style="display:none">
+      <div class="kpis" id="kpis"></div>
+      <div class="filters" style="position:static">
+        <input type="search" id="fBusca" placeholder="🔎 Buscar denúncia...">
+        <select id="fSit"><option value="">Todas as situações</option></select>
+        <span class="count" id="qtd"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>#</th><th>Denúncia</th><th>Cidade</th><th>Apoios</th><th style="width:170px">Situação</th><th style="width:260px">Observação</th><th></th></tr></thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer id="site-footer" class="site"></footer>
+
+<script src="app.js"></script>
+<script>
+  async function iniciar(){
+    await sessaoPronta;
+    if (!usuarioAtual) return exigirLogin();
+    if (usuarioAtual.papel !== "prefeitura"){ bloqueio.style.display = "block"; return; }
+    painel.style.display = "block";
+    fillSelect(fSit, SITUACOES, s=>s, s=>s);
+    await carregar();
+  }
+
+  async function carregar(){
+    const [s, lista] = await Promise.all([api.estatisticas(), api.buscarDenuncias({busca:fBusca.value, situacao:fSit.value, ordem:"recentes"})]);
+    const conta = n => (s.porSituacao.find(x=>x.nome===n)||{total:0}).total;
+    kpis.innerHTML = [[conta("Aberta"),"Abertas","var(--coral)"],[conta("Em andamento"),"Em andamento","#8FD0EE"],[conta("Solucionada"),"Solucionadas","var(--teal)"],[s.usuarios,"Moradores cadastrados","var(--yellow)"]]
+      .map(([n,l,c])=>`<div class="kpi"><div class="num" style="color:${c}">${n}</div><div class="lbl">${l}</div></div>`).join("");
+    qtd.textContent = lista.length + " denúncia(s)";
+    linhas.innerHTML = lista.map(d=>`
+      <tr>
+        <td class="mono">${d.id}</td>
+        <td><a href="denuncia.html?id=${d.id}">${icone(d.categoria)} ${escapeHtml(d.titulo)}</a><div style="font-size:12px;color:var(--text-muted)">${escapeHtml(d.nome_denunciante)} · ${tempoAtras(d.criada_em)}</div></td>
+        <td>${escapeHtml(d.cidade)}</td>
+        <td class="mono">▲ ${d.apoios}</td>
+        <td><select id="sit-${d.id}">${SITUACOES.map(s=>`<option ${s===d.situacao?"selected":""}>${s}</option>`).join("")}</select></td>
+        <td><input id="obs-${d.id}" placeholder="Ex.: equipe enviada" maxlength="500"></td>
+        <td><button class="btn btn-primary btn-sm" onclick="salvar(${d.id})">Salvar</button></td>
+      </tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--text-muted)">Nenhuma denúncia encontrada.</td></tr>`;
+  }
+
+  async function salvar(id){
+    try {
+      await api.mudarSituacao(id, document.getElementById("sit-"+id).value, document.getElementById("obs-"+id).value);
+      showToast("Situação atualizada e registrada no histórico.");
+      await carregar();
+    } catch(e){ showToast(e.message, true); }
+  }
+
+  let timer;
+  fBusca.addEventListener("input", ()=>{ clearTimeout(timer); timer = setTimeout(carregar, 250); });
+  fSit.addEventListener("change", carregar);
+  iniciar().catch(e=>showToast("Erro: "+e.message, true));
+</script>
+</body>
+</html>

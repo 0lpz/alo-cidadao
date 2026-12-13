@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alô Cidadão — denúncias de problemas públicos na Bahia</title>
+<meta name="description" content="Alô Cidadão: registre e acompanhe problemas públicos nas cidades da Bahia.">
+<meta name="theme-color" content="#0B2333">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header" class="site"></header>
+<main>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">MONITORAMENTO CIDADÃO DA BAHIA</div>
+      <h1>Buraco na rua. Poste apagado. <em>Chega de esperar em silêncio.</em></h1>
+      <p class="lead">Registre problemas públicos da sua cidade, acompanhe cada atualização até a solução e veja o que outros moradores já denunciaram.</p>
+      <div class="hero-actions">
+        <a href="nova-denuncia.html" class="btn btn-primary">Fazer uma denúncia</a>
+        <a href="mapa.html" class="btn btn-ghost">🗺️ Ver no mapa</a>
+      </div>
+      <div class="stat-chips" id="heroStats"></div>
+    </div>
+    <div class="feed">
+      <div class="feed-head"><h3>ÚLTIMAS DENÚNCIAS</h3><span class="live">ao vivo</span></div>
+      <div id="feedList"><div class="skeleton" style="min-height:280px"></div></div>
+      <a href="denuncias.html?ordem=recentes" class="btn btn-ghost btn-block" style="margin-top:12px;">Ver todas →</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head"><div><span class="kicker">Como funciona</span><h2>Do problema à solução em 3 passos</h2></div></div>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><h3>Denuncie</h3><p>Crie sua conta, descreva o problema, escolha a cidade e a categoria. Se quiser, marque no mapa e envie uma foto.</p></div>
+      <div class="step"><div class="n">02</div><h3>Apoie e acompanhe</h3><p>Outros moradores apoiam a denúncia. Cada mudança de situação fica registrada no histórico, com data e responsável.</p></div>
+      <div class="step"><div class="n">03</div><h3>Veja ser solucionado</h3><p>A prefeitura atualiza para "Em andamento" e "Solucionada" pelo painel. Todo mundo vê o progresso.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">Categorias</span><h2>Que tipo de problema?</h2><p>Clique para ver as denúncias de cada categoria.</p></div>
+    </div>
+    <div class="cat-grid" id="catGrid"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">Em destaque</span><h2>Mais apoiadas</h2></div>
+      <a href="denuncias.html" class="btn btn-ghost btn-sm">Ver todas →</a>
+    </div>
+    <div class="grid" id="topGrid"></div>
+  </div>
+</section>
+</main>
+<footer id="site-footer" class="site"></footer>
+
+<script src="app.js"></script>
+<script>
+  async function iniciar(){
+    await sessaoPronta;
+    const [stats, recentes, categorias, top] = await Promise.all([
+      api.estatisticas(), api.buscarDenuncias({ordem:"recentes"}), api.listarCategorias(), api.buscarDenuncias()
+    ]);
+
+    document.getElementById("heroStats").innerHTML = `
+      <div class="chip"><span class="num">${stats.total}</span><span class="lbl">Denúncias</span></div>
+      <div class="chip"><span class="num">${stats.solucionadas}</span><span class="lbl">Solucionadas</span></div>
+      <div class="chip"><span class="num">${stats.cidades}</span><span class="lbl">Cidades</span></div>`;
+
+    document.getElementById("feedList").innerHTML = recentes.slice(0,5).map(c=>`
+      <a class="feed-item" href="denuncia.html?id=${c.id}">
+        <span class="ic" style="background:${c.categoria_cor}26">${icone(c.categoria)}</span>
+        <span><div class="t">${escapeHtml(c.titulo.length>44 ? c.titulo.slice(0,44)+"…" : c.titulo)}</div>
+              <div class="s">📍 ${escapeHtml(c.cidade)} · ${tempoAtras(c.criada_em)}</div></span>
+        <span class="tag ${statusClass(c.situacao)}">${c.situacao}</span>
+      </a>`).join("") || '<p class="s">Nenhuma denúncia ainda.</p>';
+
+    const porCategoria = Object.fromEntries(stats.porCategoria.map(c=>[c.nome, c.total]));
+    document.getElementById("catGrid").innerHTML = categorias.map(c=>`
+      <a class="cat-tile" style="--c:${c.cor}" href="denuncias.html?categoria_id=${c.id}">
+        <span class="ic" style="background:${c.cor}26">${icone(c.nome)}</span>
+        <span><div class="nm">${escapeHtml(c.nome)}</div><div class="qt">${porCategoria[c.nome]||0} denúncia(s)</div></span>
+      </a>`).join("");
+
+    document.getElementById("topGrid").innerHTML = top.slice(0,3).map(cardHtml).join("");
+  }
+  iniciar().catch(e=>showToast("Não foi possível carregar: "+e.message, true));
+</script>
+</body>
+</html>

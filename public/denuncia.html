@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Denúncia — Alô Cidadão</title>
+<meta name="description" content="Alô Cidadão: registre e acompanhe problemas públicos nas cidades da Bahia.">
+<meta name="theme-color" content="#0B2333">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header" class="site"></header>
+<main>
+<section>
+  <div class="wrap">
+    <a href="denuncias.html" class="back">← Voltar para as denúncias</a>
+    <div id="conteudo"><div class="skeleton" style="min-height:420px"></div></div>
+  </div>
+</section>
+
+<!-- Modal de edição (ATUALIZAR) -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2>Editar denúncia</h2><button class="close-x" onclick="closeModal('editOverlay')" aria-label="Fechar">&times;</button></div>
+    <form id="editForm">
+      <div class="field"><label for="eTitulo">Título do problema</label><input id="eTitulo" name="titulo" required maxlength="150"></div>
+      <div class="field-row">
+        <div class="field"><label for="eCidade">Cidade</label><select id="eCidade" name="cidade_id" required></select></div>
+        <div class="field"><label for="eCategoria">Categoria</label><select id="eCategoria" name="categoria_id" required></select></div>
+      </div>
+      <div class="field"><label for="eEndereco">Endereço / referência</label><input id="eEndereco" name="endereco" required></div>
+      <div class="field"><label for="eDescricao">Descrição</label><textarea id="eDescricao" name="descricao" required maxlength="3000"></textarea></div>
+      <div class="form-section">Situação do problema</div>
+      <div class="field"><label for="eSituacao">Situação</label><select id="eSituacao" name="situacao"></select></div>
+      <div class="field"><label for="eObs">O que mudou? (vai para o histórico)</label>
+        <input id="eObs" name="observacao" maxlength="500" placeholder="Ex.: A equipe da prefeitura começou o reparo hoje"></div>
+      <div style="display:flex;gap:10px;">
+        <button type="button" class="btn btn-ghost" style="flex:1" onclick="closeModal('editOverlay')">Cancelar</button>
+        <button type="submit" class="btn btn-primary" style="flex:1">Salvar alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
+</main>
+<footer id="site-footer" class="site"></footer>
+
+<script src="app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const id = Number(new URLSearchParams(location.search).get("id"));
+  let denuncia, listasCarregadas = false;
+
+  async function carregar(){
+    await sessaoPronta;
+    try { denuncia = await api.buscarDenuncia(id); }
+    catch(e){ conteudo.innerHTML = `<div class="empty-state"><h3>Denúncia não encontrada</h3><p>Ela pode ter sido removida.</p></div>`; return; }
+    document.title = denuncia.titulo + " — Alô Cidadão";
+    render();
+  }
+
+  function render(){
+    const c = denuncia;
+    const etapa = SITUACOES.indexOf(c.situacao);
+    const temMapa = c.latitude != null && c.longitude != null;
+    conteudo.innerHTML = `
+      <div class="detail-grid">
+        <div>
+          <div class="detail-hero">${thumbHtml(c)}</div>
+          <h1 class="detail-title">${escapeHtml(c.titulo)}</h1>
+          <div class="detail-tags">
+            <span class="tag ${statusClass(c.situacao)}">${c.situacao}</span>
+            <span class="cat-pill"><span class="cat-dot" style="background:${c.categoria_cor}"></span>${icone(c.categoria)} ${escapeHtml(c.categoria)}</span>
+            <span class="cat-pill">📍 ${escapeHtml(c.cidade)}</span>
+          </div>
+          <p class="detail-desc">${escapeHtml(c.descricao)}</p>
+
+          <div class="panel" style="margin-top:22px;">
+            <h3>Histórico de atualizações</h3>
+            <ul class="timeline">
+              ${c.historico.map(h=>`
+                <li style="--dot:${STATUS_COR[h.situacao]}">
+                  <div class="when">${formatDate(h.criado_em, true)}</div>
+                  <div class="what"><span class="tag ${statusClass(h.situacao)}">${h.situacao}</span> ${escapeHtml(h.observacao)}</div>
+                  <div class="who">por ${escapeHtml(h.autor)}</div>
+                </li>`).join("") || '<li>Sem atualizações ainda.</li>'}
+            </ul>
+          </div>
+        </div>
+
+        <aside>
+          <div class="panel">
+            <h3>Andamento</h3>
+            <div class="progress">${SITUACOES.map((s,i)=>`<div class="p ${i<=etapa?"on":""}"></div>`).join("")}</div>
+            <div class="progress-labels">${SITUACOES.map((s,i)=>`<span class="${i<=etapa?"on":""}">${s}</span>`).join("")}</div>
+            <button class="upvote ${votedIds.has(c.id)?'voted':''}" style="width:100%;justify-content:center;margin-top:18px;padding:12px" onclick="apoiar()">▲ Apoiar esta denúncia (${c.apoios})</button>
+          </div>
+
+          <div class="panel">
+            <h3>Informações</h3>
+            ${temMapa ? `<div class="map-box" id="miniMap"></div>
+              <a href="https://www.google.com/maps?q=${c.latitude},${c.longitude}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm btn-block" style="margin-bottom:16px">📍 Abrir no Google Maps</a>` : ""}
+            <div class="info-list">
+              <div><span>Endereço</span>${escapeHtml(c.endereco)}</div>
+              <div><span>Cidade</span>${escapeHtml(c.cidade)}</div>
+              <div><span>Denunciante</span>${escapeHtml(c.nome_denunciante)}</div>
+              <div><span>Registrada em</span>${formatDate(c.criada_em, true)}</div>
+              <div><span>Última atualização</span>${formatDate(c.atualizada_em, true)}</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Gerenciar</h3>
+            ${c.pode_editar ? `
+              <button class="btn btn-primary btn-block" onclick="abrirEdicao()">✏️ Editar / atualizar situação</button>
+              <button class="btn btn-danger btn-block" style="margin-top:10px" onclick="remover()">🗑 Excluir denúncia</button>`
+            : `<p style="margin:0;color:var(--text-muted);font-size:14px;">
+                 ${usuarioAtual ? "Só quem registrou esta denúncia ou a prefeitura podem editá-la." : '<a href="entrar.html?voltar=' + encodeURIComponent("denuncia.html?id="+c.id) + '" style="color:var(--yellow)">Entre na sua conta</a> para gerenciar suas denúncias.'}</p>`}
+          </div>
+        </aside>
+      </div>`;
+
+    if (temMapa && window.L){
+      const m = L.map("miniMap", {zoomControl:false, scrollWheelZoom:false, dragging:false, doubleClickZoom:false}).setView([c.latitude, c.longitude], 15);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:'&copy; OpenStreetMap'}).addTo(m);
+      L.circleMarker([c.latitude, c.longitude], {radius:10, color:"#fff", weight:2, fillColor:c.categoria_cor, fillOpacity:1}).addTo(m);
+    }
+  }
+
+  async function apoiar(){ const d = await handleVote(id); if (d){ denuncia.apoios = d.apoios; render(); } }
+
+  // ---------- ATUALIZAR ----------
+  async function abrirEdicao(){
+    if (!listasCarregadas){
+      const [cidades, categorias] = await Promise.all([api.listarCidades(), api.listarCategorias()]);
+      fillSelect(eCidade, cidades); fillSelect(eCategoria, categorias); fillSelect(eSituacao, SITUACOES, s=>s, s=>s);
+      listasCarregadas = true;
+    }
+    eTitulo.value = denuncia.titulo; eCidade.value = denuncia.cidade_id; eCategoria.value = denuncia.categoria_id;
+    eEndereco.value = denuncia.endereco; eDescricao.value = denuncia.descricao; eSituacao.value = denuncia.situacao; eObs.value = "";
+    openModal("editOverlay");
+  }
+
+  editForm.addEventListener("submit", async e=>{
+    e.preventDefault();
+    try {
+      await api.atualizarDenuncia(id, Object.fromEntries(new FormData(editForm)));
+      closeModal("editOverlay");
+      showToast("Denúncia atualizada no banco de dados.");
+      await carregar();
+    } catch(err){ showToast(err.message, true); }
+  });
+
+  // ---------- REMOVER ----------
+  async function remover(){
+    if (!confirm(`Excluir "${denuncia.titulo}"? Essa ação não pode ser desfeita.`)) return;
+    try {
+      await api.removerDenuncia(id);
+      showToast("Denúncia excluída.");
+      setTimeout(()=> location.href = "denuncias.html", 700);
+    } catch(err){ showToast(err.message, true); }
+  }
+
+  carregar();
+</script>
+</body>
+</html>

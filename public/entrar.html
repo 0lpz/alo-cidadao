@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entrar — Alô Cidadão</title>
+<meta name="description" content="Alô Cidadão: registre e acompanhe problemas públicos nas cidades da Bahia.">
+<meta name="theme-color" content="#0B2333">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header" class="site"></header>
+<main>
+<section>
+  <div class="wrap auth-wrap">
+    <div class="section-head" style="justify-content:center;text-align:center;">
+      <div><span class="kicker">Sua conta</span><h2>Entrar no Alô Cidadão</h2>
+        <p>Com uma conta você registra denúncias e acompanha as suas.</p></div>
+    </div>
+    <div class="form-panel">
+      <div class="tabs" role="tablist">
+        <button type="button" id="tabEntrar" class="active" onclick="trocarAba('entrar')">Entrar</button>
+        <button type="button" id="tabCriar" onclick="trocarAba('criar')">Criar conta</button>
+      </div>
+
+      <form id="formEntrar">
+        <div class="field"><label for="lEmail">E-mail</label><input type="email" id="lEmail" required autocomplete="email"></div>
+        <div class="field"><label for="lSenha">Senha</label><input type="password" id="lSenha" required autocomplete="current-password"></div>
+        <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+      </form>
+
+      <form id="formCriar" style="display:none">
+        <div class="field"><label for="cNome">Seu nome</label><input id="cNome" required autocomplete="name" placeholder="Nome que aparece nas denúncias"></div>
+        <div class="field"><label for="cEmail2">E-mail</label><input type="email" id="cEmail2" required autocomplete="email"></div>
+        <div class="field"><label for="cSenha">Senha</label><input type="password" id="cSenha" required minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres"></div>
+        <button class="btn btn-primary btn-block" type="submit">Criar minha conta</button>
+        <p class="form-note">A senha é guardada no banco como um código (hash) que não pode ser revertido.</p>
+      </form>
+
+      <div class="demo-box" id="demoBox" style="display:none">
+        🏛️ <strong>Demonstração:</strong> a conta da prefeitura é <code>prefeitura@alocidadao.com</code> com a senha <code>prefeitura123</code>.
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer id="site-footer" class="site"></footer>
+
+<script src="app.js"></script>
+<script>
+  const voltar = new URLSearchParams(location.search).get("voltar");
+  // Só volta para páginas do próprio site (nunca para outro endereço)
+  const destino = voltar && /^[a-z-]+\.html(\?[\w=&%.-]*)?$/.test(voltar) ? voltar : "index.html";
+
+  function trocarAba(aba){
+    formEntrar.style.display = aba === "entrar" ? "" : "none";
+    formCriar.style.display = aba === "criar" ? "" : "none";
+    tabEntrar.classList.toggle("active", aba === "entrar");
+    tabCriar.classList.toggle("active", aba === "criar");
+  }
+  if (location.hash === "#criar") trocarAba("criar");
+  // A dica da conta de demonstração só aparece rodando no computador
+  if (["localhost","127.0.0.1"].includes(location.hostname)) demoBox.style.display = "";
+
+  sessaoPronta.then(()=>{ if (usuarioAtual) location.href = destino; });
+
+  formEntrar.addEventListener("submit", async e=>{
+    e.preventDefault();
+    try { await api.entrar(lEmail.value, lSenha.value); location.href = destino; }
+    catch(err){ showToast(err.message, true); }
+  });
+  formCriar.addEventListener("submit", async e=>{
+    e.preventDefault();
+    try { await api.cadastrar(cNome.value, cEmail2.value, cSenha.value); location.href = destino; }
+    catch(err){ showToast(err.message, true); }
+  });
+</script>
+</body>
+</html>

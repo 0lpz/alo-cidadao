@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Denúncias — Alô Cidadão</title>
+<meta name="description" content="Alô Cidadão: registre e acompanhe problemas públicos nas cidades da Bahia.">
+<meta name="theme-color" content="#0B2333">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header" class="site"></header>
+<main>
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">Operação: BUSCAR</span><h2 id="pageTitle">Denúncias da comunidade</h2>
+        <p>Pesquise por palavra, cidade, categoria ou situação. Clique numa denúncia para ver detalhes e histórico.</p></div>
+      <a href="nova-denuncia.html" class="btn btn-primary">+ Registrar denúncia</a>
+    </div>
+
+    <div class="filters" role="search">
+      <input type="search" id="fSearch" placeholder="🔎 Buscar por palavra, rua, bairro..." aria-label="Buscar">
+      <select id="fCity" aria-label="Cidade"><option value="">Todas as cidades</option></select>
+      <select id="fCategory" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+      <select id="fStatus" aria-label="Situação"><option value="">Todas as situações</option></select>
+      <select id="fOrdem" aria-label="Ordenar"><option value="">Mais apoiadas</option><option value="recentes">Mais recentes</option></select>
+      <label class="toggle" id="minhasWrap" style="display:none"><input type="checkbox" id="fMinhas"> Só as minhas</label>
+      <span class="count" id="resultCount"></span>
+    </div>
+
+    <div class="grid" id="cardsGrid">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <h3>Nenhuma denúncia encontrada</h3>
+      <p>Tente outros filtros ou <a href="nova-denuncia.html" style="color:var(--yellow);">registre um novo problema</a>.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer id="site-footer" class="site"></footer>
+
+<script src="app.js"></script>
+<script>
+  /* Cada filtro alterado faz uma nova BUSCA no banco (GET /api/denuncias?...) */
+  const filtros = {busca:"", cidade_id:"", categoria_id:"", situacao:"", ordem:"", minhas:""};
+  const campos = {busca:"fSearch", cidade_id:"fCity", categoria_id:"fCategory", situacao:"fStatus", ordem:"fOrdem"};
+
+  async function iniciar(){
+    const [cidades, categorias] = await Promise.all([api.listarCidades(), api.listarCategorias(), sessaoPronta]);
+    fillSelect(fCity, cidades);
+    fillSelect(fCategory, categorias);
+    fillSelect(fStatus, SITUACOES, s=>s, s=>s);
+
+    // A página pode abrir já filtrada: denuncias.html?categoria_id=2
+    const params = new URLSearchParams(location.search);
+    for (const k of Object.keys(filtros)) if (params.get(k)) filtros[k] = params.get(k);
+    for (const [k, id] of Object.entries(campos)) document.getElementById(id).value = filtros[k];
+
+    if (usuarioAtual){ minhasWrap.style.display = ""; fMinhas.checked = !!filtros.minhas; }
+    await buscar();
+  }
+
+  async function buscar(){
+    pageTitle.textContent = filtros.minhas ? "Minhas denúncias" : "Denúncias da comunidade";
+    history.replaceState(null, "", "?" + new URLSearchParams(Object.entries(filtros).filter(([,v])=>v)));
+    const lista = await api.buscarDenuncias(filtros);
+    resultCount.textContent = lista.length + " resultado" + (lista.length!==1 ? "s" : "");
+    cardsGrid.innerHTML = lista.map(cardHtml).join("");
+    emptyState.style.display = lista.length ? "none" : "block";
+  }
+
+  let timer;
+  fSearch.addEventListener("input", e=>{ filtros.busca = e.target.value; clearTimeout(timer); timer = setTimeout(buscar, 250); });
+  for (const [k, id] of Object.entries(campos)) if (k !== "busca")
+    document.getElementById(id).addEventListener("change", e=>{ filtros[k] = e.target.value; buscar(); });
+  fMinhas.addEventListener("change", e=>{ filtros.minhas = e.target.checked ? "1" : ""; buscar(); });
+
+  iniciar().catch(e=>showToast("Erro ao carregar: "+e.message, true));
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nova denúncia — Alô Cidadão</title>
+<meta name="description" content="Alô Cidadão: registre e acompanhe problemas públicos nas cidades da Bahia.">
+<meta name="theme-color" content="#0B2333">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header" class="site"></header>
+<main>
+<section>
+  <div class="wrap">
+    <div class="section-head" style="justify-content:center;text-align:center;">
+      <div><span class="kicker">Operação: ADICIONAR</span><h2>Registrar denúncia</h2>
+        <p>Quanto mais detalhes, mais fácil fica para a prefeitura e os outros moradores entenderem o problema.</p></div>
+    </div>
+
+    <div class="form-panel">
+      <div class="notice" id="avisoLogin" style="display:none">🔒 <span>Para registrar uma denúncia você precisa <a href="entrar.html?voltar=nova-denuncia.html">entrar ou criar uma conta</a>. Leva menos de um minuto.</span></div>
+      <form id="complaintForm">
+        <div class="form-section">1. O problema</div>
+        <div class="field"><label for="inTitle">Título do problema</label>
+          <input type="text" id="inTitle" required maxlength="150" placeholder="Ex.: Cratera na Av. Antônio Carlos Magalhães"></div>
+        <div class="field-row">
+          <div class="field"><label for="inCity">Cidade</label><select id="inCity" required><option value="">Carregando...</option></select></div>
+          <div class="field"><label for="inCategory">Categoria</label><select id="inCategory" required><option value="">Carregando...</option></select></div>
+        </div>
+        <div class="field"><label for="inDesc">Descrição</label>
+          <textarea id="inDesc" required maxlength="3000" placeholder="Descreva o problema, há quanto tempo existe e o impacto para a comunidade."></textarea></div>
+
+        <div class="form-section">2. Onde fica</div>
+        <div class="field"><label for="inAddress">Endereço / referência</label>
+          <input type="text" id="inAddress" required placeholder="Rua, bairro ou ponto de referência"></div>
+        <div class="field">
+          <label>Localização no mapa (opcional)</label>
+          <div id="map" style="height:280px;border-radius:14px;overflow:hidden;border:1px solid var(--line-strong);"></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnGeoloc">📍 Usar minha localização</button>
+            <span class="form-note" id="coordsLabel" style="margin:0;">Escolha a cidade acima e clique no mapa para marcar o local exato</span>
+          </div>
+        </div>
+
+        <div class="form-section">3. Foto (opcional)</div>
+        <div class="field">
+          <div class="photo-upload">
+            <input type="file" id="inPhoto" accept="image/png,image/jpeg,image/webp" aria-label="Foto do problema">
+            <img id="photoPreview" class="photo-preview" alt="Pré-visualização da foto">
+          </div>
+          <p class="form-note">Sem foto, mostramos uma ilustração com o ícone da categoria.</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" style="padding:14px">Publicar denúncia</button>
+        <p class="form-note" style="text-align:center">A denúncia é gravada no banco de dados com o seu nome e aparece na hora em "Denúncias", no "Mapa" e nas "Estatísticas".</p>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+<footer id="site-footer" class="site"></footer>
+
+<script src="app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  let cidades = [];
+  let map, marker, selectedCoords = null, uploadedPhoto = null;
+
+  async function iniciar(){
+    await sessaoPronta;
+    if (!usuarioAtual){
+      avisoLogin.style.display = "flex";
+      complaintForm.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled = true);
+    }
+    const [cid, cat] = await Promise.all([api.listarCidades(), api.listarCategorias()]);
+    cidades = cid;
+    inCity.innerHTML = '<option value="">Selecione a cidade</option>'; fillSelect(inCity, cidades);
+    inCategory.innerHTML = '<option value="">Selecione o tipo</option>'; fillSelect(inCategory, cat, c=>c.id, c=>`${icone(c.nome)}  ${c.nome}`);
+  }
+
+  /* ---------- Mapa: escolher a cidade dá zoom; clicar marca o local ---------- */
+  function initMap(){
+    if(!window.L){ map = null; document.getElementById('map').innerHTML = '<p style="padding:20px">Mapa indisponível sem internet.</p>'; return; }
+    map = L.map('map', {scrollWheelZoom:false}).setView(BAHIA_CENTER, 6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; OpenStreetMap', maxZoom:19}).addTo(map);
+    map.on('click', e => setMarker(e.latlng.lat, e.latlng.lng));
+  }
+  function setMarker(lat, lng){
+    selectedCoords = {lat, lng};
+    if(marker) marker.setLatLng([lat, lng]);
+    else {
+      marker = L.marker([lat, lng], {draggable:true}).addTo(map);
+      marker.on('dragend', () => { const p = marker.getLatLng(); selectedCoords = {lat:p.lat, lng:p.lng}; updateCoordsLabel(); });
+    }
+    updateCoordsLabel();
+  }
+  function updateCoordsLabel(){
+    coordsLabel.textContent = selectedCoords
+      ? `✔ Local marcado: ${selectedCoords.lat.toFixed(5)}, ${selectedCoords.lng.toFixed(5)} (arraste o pino para ajustar)`
+      : 'Escolha a cidade acima e clique no mapa para marcar o local exato';
+  }
+  inCity.addEventListener('change', e=>{
+    const c = cidades.find(x=>x.id===Number(e.target.value));
+    if(c && map && c.latitude != null) map.setView([c.latitude, c.longitude], 13);
+  });
+  btnGeoloc.addEventListener('click', ()=>{
+    if(!navigator.geolocation || !map) return showToast('Geolocalização indisponível.', true);
+    navigator.geolocation.getCurrentPosition(
+      pos => { map.setView([pos.coords.latitude, pos.coords.longitude], 16); setMarker(pos.coords.latitude, pos.coords.longitude); },
+      () => showToast('Não foi possível obter sua localização. Marque no mapa.', true));
+  });
+
+  /* ---------- Foto: reduzimos para no máximo 800px antes de enviar ---------- */
+  inPhoto.addEventListener('change', e=>{
+    const file = e.target.files[0];
+    if(!file){ uploadedPhoto = null; photoPreview.style.display='none'; return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 800 / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale; canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        uploadedPhoto = canvas.toDataURL('image/jpeg', 0.8);
+        photoPreview.src = uploadedPhoto; photoPreview.style.display = 'block';
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* ---------- ADICIONAR: envia para o servidor (POST /api/denuncias) ---------- */
+  complaintForm.addEventListener("submit", async e=>{
+    e.preventDefault();
+    const botao = complaintForm.querySelector('button[type="submit"]');
+    botao.disabled = true; botao.textContent = "Publicando...";
+    try {
+      const nova = await api.adicionarDenuncia({
+        titulo: inTitle.value, descricao: inDesc.value, endereco: inAddress.value,
+        cidade_id: inCity.value, categoria_id: inCategory.value,
+        latitude: selectedCoords?.lat ?? null, longitude: selectedCoords?.lng ?? null, foto: uploadedPhoto
+      });
+      votedIds.add(nova.id); saveVotes();
+      location.href = "denuncia.html?id=" + nova.id;
+    } catch(err){
+      showToast(err.message, true);
+      botao.disabled = false; botao.textContent = "Publicar denúncia";
+    }
+  });
+
+  initMap();
+  iniciar().catch(e=>showToast("Erro ao carregar: "+e.message, true));
+</script>
+</body>
+</html>

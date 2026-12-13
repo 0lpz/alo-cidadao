@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa das denúncias — Alô Cidadão</title>
+<meta name="description" content="Alô Cidadão: registre e acompanhe problemas públicos nas cidades da Bahia.">
+<meta name="theme-color" content="#0B2333">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header" class="site"></header>
+<main>
+<section style="padding-top:36px">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">Mapa geral</span><h2>Onde estão os problemas</h2>
+        <p>Cada ponto é uma denúncia. A cor indica a categoria. Denúncias sem local marcado aparecem no centro da cidade.</p></div>
+    </div>
+    <div class="map-page">
+      <div class="map-side">
+        <div class="panel">
+          <h3>Situação</h3>
+          <select id="fSituacao" class="btn-block" style="background:var(--bg-panel-2);color:var(--text);border:1px solid var(--line-strong);border-radius:12px;padding:10px;width:100%">
+            <option value="">Todas</option></select>
+        </div>
+        <div class="panel">
+          <h3>Categorias</h3>
+          <div id="legenda"></div>
+        </div>
+        <div class="panel"><h3>No mapa</h3><div style="font-family:'Anton';font-size:36px;color:var(--yellow)" id="qtd">0</div><div style="color:var(--text-muted);font-size:13px">denúncias visíveis</div></div>
+      </div>
+      <div class="big-map" id="bigMap"></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer id="site-footer" class="site"></footer>
+
+<script src="app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  let denuncias = [], categorias = [], cidades = [];
+  const ocultas = new Set();
+  let mapa, camada;
+
+  async function iniciar(){
+    [denuncias, categorias, cidades] = await Promise.all([api.buscarDenuncias(), api.listarCategorias(), api.listarCidades(), sessaoPronta]);
+    fillSelect(fSituacao, SITUACOES, s=>s, s=>s);
+    legenda.innerHTML = categorias.map(c=>`
+      <label class="legend-item"><input type="checkbox" checked data-cat="${c.id}">
+        <span class="sw" style="background:${c.cor}"></span>${icone(c.nome)} ${escapeHtml(c.nome)}</label>`).join("");
+    legenda.addEventListener("change", e=>{
+      const id = Number(e.target.dataset.cat);
+      e.target.checked ? ocultas.delete(id) : ocultas.add(id);
+      desenhar();
+    });
+    fSituacao.addEventListener("change", desenhar);
+
+    if (!window.L){ bigMap.innerHTML = '<p style="padding:20px">Mapa indisponível sem internet.</p>'; return; }
+    mapa = L.map("bigMap").setView(BAHIA_CENTER, 6);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:'&copy; OpenStreetMap', maxZoom:19}).addTo(mapa);
+    camada = L.layerGroup().addTo(mapa);
+    desenhar(true);
+  }
+
+  function posicao(d){
+    if (d.latitude != null) return [d.latitude, d.longitude];
+    const c = cidades.find(x=>x.id===d.cidade_id);
+    // pequeno deslocamento para pontos da mesma cidade não ficarem um em cima do outro
+    return c ? [c.latitude + (d.id % 7 - 3) * 0.004, c.longitude + (d.id % 5 - 2) * 0.004] : null;
+  }
+
+  function desenhar(enquadrar){
+    if (!mapa) return;
+    camada.clearLayers();
+    const visiveis = denuncias.filter(d => !ocultas.has(d.categoria_id) && (!fSituacao.value || d.situacao === fSituacao.value));
+    const pontos = [];
+    for (const d of visiveis){
+      const p = posicao(d); if (!p) continue;
+      pontos.push(p);
+      L.circleMarker(p, {radius: 7 + Math.min(d.apoios, 150) / 25, color:"#fff", weight:2, fillColor:d.categoria_cor, fillOpacity:.95})
+        .bindPopup(`
+          <span class="tag ${statusClass(d.situacao)}">${d.situacao}</span>
+          <div class="pop-t">${icone(d.categoria)} ${escapeHtml(d.titulo)}</div>
+          <div class="pop-s">📍 ${escapeHtml(d.cidade)} · ▲ ${d.apoios} apoios</div>
+          <a class="btn btn-primary btn-sm" href="denuncia.html?id=${d.id}">Ver denúncia</a>`)
+        .addTo(camada);
+    }
+    qtd.textContent = pontos.length;
+    if (enquadrar && pontos.length) mapa.fitBounds(pontos, {padding:[40,40], maxZoom:11});
+  }
+
+  iniciar().catch(e=>showToast("Erro ao carregar: "+e.message, true));
+</script>
+</body>
+</html>

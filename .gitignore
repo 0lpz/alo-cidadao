@@ -1,0 +1,4 @@
+node_modules/
+banco/*.db
+banco/*.db-journal
+.env
