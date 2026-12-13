@@ -20,6 +20,19 @@ const ICONES = {
 };
 const icone = (categoria) => ICONES[categoria] || "📌";
 
+/* Fundo dos mapas: OpenStreetMap. O mapa dele é claro; o CSS (.mapa-escuro)
+   inverte as cores para combinar com o tema escuro do site. */
+function fundoMapa(mapa) {
+  mapa.getContainer().classList.add("mapa-escuro");
+  const camada = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(mapa);
+  // garante o tamanho certo depois que a página termina de montar (evita mapa cortado em pedaços)
+  setTimeout(() => mapa.invalidateSize(), 200);
+  window.addEventListener("load", () => mapa.invalidateSize());
+  return camada;
+}
+
 /* ---------------------------------------------------------
    API: funções que chamam o servidor
    --------------------------------------------------------- */
@@ -93,7 +106,6 @@ function renderHeader() {
   if (!header) return;
   header.className = "site";
   header.innerHTML = `
-    <div class="tiles"></div>
     <div class="nav-row">
       <a href="index.html" class="logo" aria-label="Alô Cidadão — início">
         <img src="logo.png" alt="">
@@ -103,7 +115,7 @@ function renderHeader() {
         ${PAGINAS.map(([href, nome]) => `<a href="${href}" class="${href === aqui ? "active" : ""}">${nome}</a>`).join("")}
       </nav>
       <div class="nav-actions">
-        <a href="nova-denuncia.html" class="btn btn-primary btn-sm">+ <span class="lbl-long">Registrar denúncia</span></a>
+        <a href="nova-denuncia.html" class="btn btn-primary btn-sm">+ <span class="lbl-long">Registrar denúncia</span><span class="lbl-short">Denunciar</span></a>
         <div id="user-area"></div>
         <button class="menu-toggle" aria-label="Abrir menu" onclick="document.getElementById('site-header').classList.toggle('menu-open')">☰</button>
       </div>

@@ -9,7 +9,7 @@
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -34,7 +34,10 @@
         </div>
         <div class="panel"><h3>No mapa</h3><div style="font-family:'Anton';font-size:36px;color:var(--yellow)" id="qtd">0</div><div style="color:var(--text-muted);font-size:13px">denúncias visíveis</div></div>
       </div>
-      <div class="big-map" id="bigMap"></div>
+      <div class="big-map-wrap">
+        <div class="big-map" id="bigMap"></div>
+        <div class="map-status" id="mapStatus"><span class="spinner"></span> Carregando denúncias…</div>
+      </div>
     </div>
   </div>
 </section>
@@ -42,14 +45,23 @@
 <footer id="site-footer" class="site"></footer>
 
 <script src="app.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script>
   let denuncias = [], categorias = [], cidades = [];
   const ocultas = new Set();
   let mapa, camada;
 
   async function iniciar(){
+    // 1º o mapa (aparece na hora), depois os dados
+    if (window.L){
+      mapa = L.map("bigMap").setView(BAHIA_CENTER, 6);
+      fundoMapa(mapa);
+      camada = L.layerGroup().addTo(mapa);
+    } else {
+      bigMap.innerHTML = '<p style="padding:20px">Não foi possível carregar o mapa. Recarregue a página.</p>';
+    }
     [denuncias, categorias, cidades] = await Promise.all([api.buscarDenuncias(), api.listarCategorias(), api.listarCidades(), sessaoPronta]);
+    mapStatus.remove();
     fillSelect(fSituacao, SITUACOES, s=>s, s=>s);
     legenda.innerHTML = categorias.map(c=>`
       <label class="legend-item"><input type="checkbox" checked data-cat="${c.id}">
@@ -61,10 +73,6 @@
     });
     fSituacao.addEventListener("change", desenhar);
 
-    if (!window.L){ bigMap.innerHTML = '<p style="padding:20px">Mapa indisponível sem internet.</p>'; return; }
-    mapa = L.map("bigMap").setView(BAHIA_CENTER, 6);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:'&copy; OpenStreetMap', maxZoom:19}).addTo(mapa);
-    camada = L.layerGroup().addTo(mapa);
     desenhar(true);
   }
 
@@ -95,7 +103,10 @@
     if (enquadrar && pontos.length) mapa.fitBounds(pontos, {padding:[40,40], maxZoom:11});
   }
 
-  iniciar().catch(e=>showToast("Erro ao carregar: "+e.message, true));
+  iniciar().catch(e=>{
+    mapStatus.innerHTML = '⚠️ Não foi possível carregar as denúncias. <a href="mapa.html">Tentar de novo</a>';
+    mapStatus.classList.add("erro");
+  });
 </script>
 </body>
 </html>

@@ -9,7 +9,7 @@
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -49,7 +49,7 @@
 <footer id="site-footer" class="site"></footer>
 
 <script src="app.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script>
   const id = Number(new URLSearchParams(location.search).get("id"));
   let denuncia, listasCarregadas = false;
@@ -125,7 +125,7 @@
 
     if (temMapa && window.L){
       const m = L.map("miniMap", {zoomControl:false, scrollWheelZoom:false, dragging:false, doubleClickZoom:false}).setView([c.latitude, c.longitude], 15);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:'&copy; OpenStreetMap'}).addTo(m);
+      fundoMapa(m);
       L.circleMarker([c.latitude, c.longitude], {radius:10, color:"#fff", weight:2, fillColor:c.categoria_cor, fillOpacity:1}).addTo(m);
     }
   }

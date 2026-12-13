@@ -43,17 +43,6 @@ img{max-width:100%;}
 :focus-visible{outline:2px solid var(--yellow);outline-offset:2px;border-radius:6px;}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
 
-/* ---------- Faixa de azulejo (assinatura visual) ---------- */
-.tiles{
-  height:8px;
-  background-image:
-    linear-gradient(45deg, var(--blue) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--coral) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--yellow) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--teal) 75%);
-  background-size:16px 16px;background-position:0 0, 0 8px, 8px -8px, -8px 0;
-}
-
 /* ---------- Layout ---------- */
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px;}
 section{padding:56px 0;}
@@ -118,6 +107,7 @@ nav.links a.active{color:var(--bg-deep);background:var(--yellow);}
 .hero p.lead{font-size:17.5px;color:var(--text-muted);max-width:500px;margin:0 0 30px;}
 .hero-actions{display:flex;gap:12px;margin-bottom:36px;flex-wrap:wrap;}
 .stat-chips{display:flex;gap:12px;flex-wrap:wrap;}
+.lbl-short{display:none;}
 .chip{background:rgba(18,53,73,0.7);border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-width:120px;}
 .chip .num{font-family:'Anton',sans-serif;font-size:30px;color:var(--yellow);display:block;line-height:1.1;}
 .chip .lbl{font-size:11.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;}
@@ -255,7 +245,14 @@ nav.links a.active{color:var(--bg-deep);background:var(--yellow);}
 /* ---------- Mapa geral ---------- */
 .map-page{display:grid;grid-template-columns:300px 1fr;gap:18px;}
 .map-side{display:flex;flex-direction:column;gap:14px;}
+.big-map-wrap{position:relative;min-width:0;}
 .big-map{height:calc(100vh - var(--header-h) - 190px);min-height:460px;border-radius:20px;overflow:hidden;border:1px solid var(--line);}
+.map-status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:500;display:flex;align-items:center;gap:10px;
+  background:var(--bg-panel);border:1px solid var(--line-strong);border-radius:999px;padding:10px 18px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);white-space:nowrap;}
+.map-status.erro{white-space:normal;border-radius:14px;max-width:85%;text-align:center;}
+.map-status a{color:var(--yellow);}
+.spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--yellow);animation:girar .8s linear infinite;flex:none;}
+@keyframes girar{to{transform:rotate(360deg)}}
 .legend-item{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:6px 0;cursor:pointer;user-select:none;}
 .legend-item input{accent-color:var(--yellow);}
 .legend-item .sw{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,0.7);}
@@ -331,7 +328,7 @@ footer.site{border-top:1px solid var(--line);margin-top:40px;background:rgba(10,
 
 /* ---------- Responsivo ---------- */
 @media (max-width:980px){
-  .hero-grid,.detail-grid,.map-page,.contact-grid{grid-template-columns:1fr;}
+  .hero-grid,.detail-grid,.map-page,.contact-grid{grid-template-columns:minmax(0,1fr);}
   .grid{grid-template-columns:repeat(2,1fr);}
   .stats-grid{grid-template-columns:1fr;}
   .kpis{grid-template-columns:repeat(2,1fr);}
@@ -341,13 +338,17 @@ footer.site{border-top:1px solid var(--line);margin-top:40px;background:rgba(10,
   nav.links{position:absolute;top:var(--header-h);left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:10px 16px 16px;background:var(--bg-deep);border-bottom:1px solid var(--line);display:none;}
   nav.links a{padding:12px 14px;border-radius:12px;}
   header.site.menu-open nav.links{display:flex;}
-  .big-map{height:60vh;}
+  .big-map{height:60vh;min-height:340px;}
+  .big-map-wrap{order:-1;}  /* no celular o mapa vem primeiro, filtros embaixo */
 }
 @media (max-width:620px){
   .wrap{padding:0 16px;}
   .nav-row{padding:0 16px;gap:10px;}
   .logo-text{display:none;}
   .nav-actions .btn-primary .lbl-long{display:none;}
+  .nav-actions .btn-primary .lbl-short{display:inline;}
+  .stat-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .stat-chips > *{min-width:0;padding-left:10px;padding-right:10px;}
   .grid{grid-template-columns:1fr;}
   .field-row{grid-template-columns:1fr;}
   .form-panel{padding:22px;}
@@ -360,6 +361,8 @@ footer.site{border-top:1px solid var(--line);margin-top:40px;background:rgba(10,
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
 
 /* Mapas: o OpenStreetMap é claro; invertendo as cores ele combina com o tema escuro */
-.leaflet-container{background:#0A2130;}
-.leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(0.9) contrast(0.9) saturate(0.6);}
+.leaflet-container{background:#0A2130;font-family:'Work Sans',sans-serif;}
+.leaflet-container.mapa-escuro .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(0.9) contrast(0.9) saturate(0.6);}
+.leaflet-control-attribution{background:rgba(10,33,48,.8) !important;color:var(--text-dim) !important;}
+.leaflet-control-attribution a{color:var(--text-muted) !important;}
 .filters .toggle input{flex:none;min-width:0;padding:0;}

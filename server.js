@@ -361,7 +361,7 @@ async function tratarApi(req, res, url) {
 
 const servidor = http.createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "same-origin");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   const url = new URL(req.url, "http://localhost");
   try {
     if (url.pathname.startsWith("/api/")) return await tratarApi(req, res, url);

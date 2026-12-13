@@ -9,7 +9,7 @@
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -66,7 +66,7 @@
 <footer id="site-footer" class="site"></footer>
 
 <script src="app.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script>
   let cidades = [];
   let map, marker, selectedCoords = null, uploadedPhoto = null;
@@ -87,7 +87,7 @@
   function initMap(){
     if(!window.L){ map = null; document.getElementById('map').innerHTML = '<p style="padding:20px">Mapa indisponível sem internet.</p>'; return; }
     map = L.map('map', {scrollWheelZoom:false}).setView(BAHIA_CENTER, 6);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; OpenStreetMap', maxZoom:19}).addTo(map);
+    fundoMapa(map);
     map.on('click', e => setMarker(e.latlng.lat, e.latlng.lng));
   }
   function setMarker(lat, lng){
