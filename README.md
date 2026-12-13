@@ -20,7 +20,7 @@ Projeto acadêmico de **Willian, Enzo e Arthur**, feito a partir do site criado 
 3. Abra o **XAMPP Control Panel** e clique em **Start** no **Apache** e no **MySQL**.
 4. No navegador, abra **http://localhost/alo-cidadao**
 
-Pronto. Na primeira visita o PHP **cria sozinho** o banco `alo_cidadao` no MySQL, as 5 tabelas, as 417 cidades, as categorias e 6 denúncias de exemplo.
+Pronto. Na primeira visita o PHP **cria sozinho** o banco `alo_cidadao` no MySQL, as 5 tabelas, as 417 cidades, as categorias e 20 denúncias de exemplo.
 
 - **Conta da prefeitura (só no computador):** `prefeitura@alocidadao.com` / `prefeitura123`
 - **Ver as tabelas:** http://localhost/phpmyadmin → banco **alo_cidadao** (lado esquerdo).

@@ -11,6 +11,9 @@
 
 require_once __DIR__ . '/../banco/conexao.php';
 
+// Avisos do PHP vão para o log, nunca para a resposta (senão estragam o JSON)
+ini_set('display_errors', '0');
+
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -54,6 +57,10 @@ if (metodo() !== 'GET' && stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/j
 $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 ini_set('session.gc_maxlifetime', (string) (7 * 24 * 60 * 60));
 session_name('sessao');
+// Cookie num formato que o PHP não aceita (ex.: de uma versão antiga do site)? Descarta.
+if (isset($_COOKIE['sessao']) && !preg_match('/^[A-Za-z0-9,-]{1,128}$/', $_COOKIE['sessao'])) {
+    unset($_COOKIE['sessao']);
+}
 session_set_cookie_params([
     'lifetime' => 7 * 24 * 60 * 60,   // 7 dias
     'path'     => '/',

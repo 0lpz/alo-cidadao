@@ -222,7 +222,7 @@ SELECT d.*, ci.nome AS cidade, ca.nome AS categoria, ca.cor AS categoria_cor
 | **`conexao.php`** | Conecta no banco com o **PDO** e oferece `todas`, `uma`, `executar`, `inserir` (seção 4). Na primeira vez, cria as tabelas. |
 | **`schema.mysql.sql`** | `CREATE TABLE` das 5 tabelas para o MySQL. Dá para importar no phpMyAdmin também. |
 | **`schema.postgres.sql`** | As mesmas tabelas para o PostgreSQL (muda só o tipo de algumas colunas: `SERIAL` no lugar de `AUTO_INCREMENT`). |
-| **`popular.php`** | Dados iniciais na **primeira vez**: 417 cidades, 9 categorias, a conta da prefeitura e 6 denúncias de exemplo. Se a tabela já tem dados, não faz nada. |
+| **`popular.php`** | Dados iniciais na **primeira vez**: 417 cidades, 9 categorias, a conta da prefeitura e 20 denúncias de exemplo. Se a tabela já tem dados, não faz nada. |
 | **`cidades.json`** | Lista das 417 cidades da Bahia com latitude e longitude (usada pelo `popular.php`). |
 | `.htaccess` | Proíbe abrir a pasta `banco/` pelo navegador. |
 

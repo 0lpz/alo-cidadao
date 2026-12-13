@@ -81,7 +81,7 @@ $pdo->exec('USE `alo_cidadao`');
 **Na primeira vez que o site abre** (`prepararBanco`, no `conexao.php`):
 1. tenta `SELECT 1 FROM cidades` → deu erro, então as tabelas não existem;
 2. roda o `banco/schema.mysql.sql` → **cria as 5 tabelas** (`CREATE TABLE`);
-3. `popularBanco()` (`banco/popular.php`) → coloca 417 cidades, 9 categorias, a conta da prefeitura e 6 denúncias de exemplo.
+3. `popularBanco()` (`banco/popular.php`) → coloca 417 cidades, 9 categorias, a conta da prefeitura e 20 denúncias de exemplo.
 
 Da segunda vez em diante, o `SELECT 1 FROM cidades` funciona e ele pula essa parte.
 
@@ -187,13 +187,13 @@ $id = inserir('INSERT INTO denuncias (titulo, descricao, endereco, nome_denuncia
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [$dados['titulo'], $dados['descricao'], ..., $momento, $momento]);
 ```
-Cada `?` é trocado pelo valor correspondente, na ordem. O MySQL cria o `id` sozinho (`AUTO_INCREMENT`) e o PHP pega com `lastInsertId()`: **7**.
+Cada `?` é trocado pelo valor correspondente, na ordem. O MySQL cria o `id` sozinho (`AUTO_INCREMENT`) e o PHP pega com `lastInsertId()`: **21** (já existiam as 20 denúncias de exemplo).
 
 **Passo 4. Esta linha nova aparece na tabela `denuncias`** (no phpMyAdmin: `alo_cidadao` → `denuncias` → Visualizar):
 
 | id | titulo | nome_denunciante | cidade_id | categoria_id | usuario_id | situacao | apoios | latitude | longitude | foto | criada_em |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **7** | Poste apagado na Rua A | Willian | **213** | **2** | **2** | Aberta | 1 | -13.857 | -40.083 | *NULL* | 2026-12-13 20:23:44 |
+| **21** | Poste apagado na Rua A | Willian | **213** | **2** | **2** | Aberta | 1 | -13.857 | -40.083 | *NULL* | 2026-12-13 20:42:47 |
 
 - `situacao` = "Aberta" e `apoios` = 1 **não foram enviados**: são o **valor padrão** (`DEFAULT`) da tabela.
 - `foto` ficou `NULL` porque não mandamos foto. Se mandar, a página diminui a imagem e transforma em texto (base64, começa com `data:image/jpeg;base64,...`), e esse texto vai nessa coluna.
@@ -201,12 +201,12 @@ Cada `?` é trocado pelo valor correspondente, na ordem. O MySQL cria o `id` soz
 **Passo 5. Também entra uma linha no `historico`** (função `registrarHistorico`):
 ```sql
 INSERT INTO historico (denuncia_id, usuario_id, autor, situacao, observacao, criado_em)
-VALUES (7, 2, 'Willian', 'Aberta', 'Denúncia registrada.', '2026-12-13 20:23:44')
+VALUES (21, 2, 'Willian', 'Aberta', 'Denúncia registrada.', '2026-12-13 20:42:47')
 ```
 
-**Passo 6. O PHP busca a denúncia de volta com JOIN** (para mandar os nomes, não só os números) e responde **201 Created** com `echo json_encode(...)`. A página então abre `denuncia.html?id=7`.
+**Passo 6. O PHP busca a denúncia de volta com JOIN** (para mandar os nomes, não só os números) e responde **201 Created** com `echo json_encode(...)`. A página então abre `denuncia.html?id=21`.
 
-> **Resumo para falar:** "O formulário vira JSON, vai pelo `fetch` até o `api/denuncias.php`. O PHP valida e faz um `INSERT` na tabela `denuncias`, que cria a linha 7, e um `INSERT` no `historico`. A cidade e a categoria ficam guardadas como número, que são chaves estrangeiras."
+> **Resumo para falar:** "O formulário vira JSON, vai pelo `fetch` até o `api/denuncias.php`. O PHP valida e faz um `INSERT` na tabela `denuncias`, que cria a linha 21, e um `INSERT` no `historico`. A cidade e a categoria ficam guardadas como número, que são chaves estrangeiras."
 
 ---
 
@@ -242,43 +242,43 @@ Dá para ver essa resposta no navegador: **http://localhost/alo-cidadao/api/denu
 
 ## 7. ATUALIZAR: o que muda no banco
 
-O Willian (ou a prefeitura) editou a denúncia 7 e mudou a situação para **Em andamento**, com a observação "Prefeitura avisada.". O navegador manda `PUT api/denuncias.php?id=7`.
+O Willian (ou a prefeitura) editou a denúncia 21 e mudou a situação para **Em andamento**, com a observação "Prefeitura avisada.". O navegador manda `PUT api/denuncias.php?id=21`.
 
 O PHP primeiro confere a **permissão** (`podeEditar`): só o dono (`usuario_id = 2`) ou a prefeitura. Senão responde **403**. Depois (função `atualizarDenuncia`):
 ```sql
 UPDATE denuncias
    SET titulo = ?, descricao = ?, endereco = ?, cidade_id = ?, categoria_id = ?,
        situacao = ?, atualizada_em = ?
- WHERE id = ?          -- 7
+ WHERE id = ?          -- 21
 ```
 **Antes e depois na tabela `denuncias`:**
 
 | | id | situacao | atualizada_em |
 |---|---|---|---|
-| antes | 7 | Aberta | 20:23:44 |
-| depois | 7 | **Em andamento** | *(hora da mudança)* |
+| antes | 21 | Aberta | 20:42:47 |
+| depois | 21 | **Em andamento** | *(hora da mudança)* |
 
 Como a situação mudou, entra **mais uma linha** no `historico`:
 
 | id | denuncia_id | usuario_id | autor | situacao | observacao |
 |---|---|---|---|---|---|
-| 11 | 7 | 2 | Willian | Aberta | Denúncia registrada. |
-| **12** | **7** | **2** | **Willian** | **Em andamento** | **Prefeitura avisada.** |
+| 32 | 21 | 2 | Willian | Aberta | Denúncia registrada. |
+| **33** | **21** | **2** | **Willian** | **Em andamento** | **Prefeitura avisada.** |
 
-O `UPDATE` **substitui** os valores na mesma linha (a 7 continua sendo a 7). O histórico é que guarda o passado.
+O `UPDATE` **substitui** os valores na mesma linha (a 21 continua sendo a 21). O histórico é que guarda o passado.
 
-O **painel da prefeitura** usa `PATCH api/situacao.php?id=7`, que muda só a situação, mas no fim chama a mesma `atualizarDenuncia`: `UPDATE` + `INSERT` no histórico.
+O **painel da prefeitura** usa `PATCH api/situacao.php?id=21`, que muda só a situação, mas no fim chama a mesma `atualizarDenuncia`: `UPDATE` + `INSERT` no histórico.
 
 ---
 
 ## 8. REMOVER: o que sai do banco
 
-Botão **Remover** → `DELETE api/denuncias.php?id=7` → o PHP confere a permissão e roda (função `removerDenuncia`):
+Botão **Remover** → `DELETE api/denuncias.php?id=21` → o PHP confere a permissão e roda (função `removerDenuncia`):
 ```sql
-DELETE FROM denuncias WHERE id = ?     -- 7
+DELETE FROM denuncias WHERE id = ?     -- 21
 ```
-- A linha 7 **some** da tabela `denuncias`.
-- As linhas 11 e 12 do `historico` **somem junto, sozinhas**, por causa do `ON DELETE CASCADE` na chave estrangeira `historico.denuncia_id`.
+- A linha 21 **some** da tabela `denuncias`.
+- As linhas 32 e 33 do `historico` **somem junto, sozinhas**, por causa do `ON DELETE CASCADE` na chave estrangeira `historico.denuncia_id`.
 - Cidades, categorias e o usuário **não são apagados**: eles existem por conta própria.
 - Não tem lixeira: apagou, apagou.
 
