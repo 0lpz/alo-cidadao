@@ -4,6 +4,8 @@
 
 Este guia é para o dia em que o professor **abrir o site e o código** e fizer perguntas. Não é um seminário: ele vai perguntar *"como isso funciona?"*, *"onde está isso no código?"*, *"como o banco conecta no site?"*. Aqui está tudo o que vocês precisam saber para responder e para mostrar.
 
+> **Banco de dados:** tem um material só sobre ele, com exemplos reais de onde cada dado vai: **BANCO_DE_DADOS.md** (ou o PDF "Banco de dados explicado").
+
 > **Como estudar:** leiam as partes 1 a 4 juntos (é o essencial). Depois cada um aprofunda a sua área (parte 11), mas **todo mundo** precisa saber responder as perguntas da parte 10.
 
 ---
