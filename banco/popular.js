@@ -29,7 +29,7 @@ const EXEMPLOS = [
   ["Rua inteira sem iluminação no bairro Tomba", "Cinco postes apagados há mais de um mês. À noite a rua fica totalmente escura e perigosa.",
     "Rua Nova, bairro Tomba", "Arthur", "Feira de Santana", "Iluminação pública", "Aberta", 37, -12.2905, -38.9561, 12, []],
   ["Esgoto a céu aberto perto da escola", "Vazamento de esgoto na porta da escola municipal, com mau cheiro e risco para as crianças.",
-    "Rua das Flores, 120 — Centro", "Jadson", "Vitória da Conquista", "Saneamento/Esgoto", "Aberta", 58, -14.8640, -40.8390, 8, []],
+    "Rua das Flores, 120 — Centro", "Willian", "Vitória da Conquista", "Saneamento/Esgoto", "Aberta", 58, -14.8640, -40.8390, 8, []],
   ["Lixo acumulado na praça central", "A coleta não passa há duas semanas e o lixo está se acumulando na praça.",
     "Praça Rui Barbosa", "Maria Souza", "Ilhéus", "Coleta de lixo", "Solucionada", 21, -14.7960, -39.0480, 30,
     [["Em andamento", "Caminhão de coleta remanejado para o bairro."], ["Solucionada", "Praça limpa e coleta normalizada três vezes por semana."]]],

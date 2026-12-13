@@ -162,10 +162,10 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 
 | Ordem | Quem | Slides | O quê | Tempo |
 |---|---|---|---|---|
-| 1 | **Jadson** | 1 a 5 | Abertura, problema, solução, tecnologias, banco de dados | ~3,5 min |
+| 1 | **Willian** | 1 a 5 | Abertura, problema, solução, tecnologias, banco de dados | ~3,5 min |
 | 2 | **Enzo** | 6 + site | Design, criar conta, ADICIONAR, BUSCAR, mapa | ~4 min |
 | 3 | **Arthur** | 7 + site, 8 e 9 | ATUALIZAR, painel, histórico, REMOVER, segurança, hospedagem | ~4,5 min |
-| 4 | **Jadson** | 10 e 11 | Resumo, próximos passos, obrigado e perguntas | ~1 min |
+| 4 | **Willian** | 10 e 11 | Resumo, próximos passos, obrigado e perguntas | ~1 min |
 
 > O mesmo roteiro está nas **anotações de cada slide** do PowerPoint.
 
@@ -190,11 +190,11 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 
 ---
 
-### 👤 JADSON — Abertura, problema, tecnologias e banco de dados (~3,5 min)
+### 👤 WILLIAN — Abertura, problema, tecnologias e banco de dados (~3,5 min)
 **Slides 1 a 5** · Tom: confiante e animado; você abre e define o clima.
 
 **[Slide 1 — Capa]**
-> "Bom dia *(ou boa tarde)*, professor, bom dia, pessoal. Nós somos o Jadson, o Enzo e o Arthur, e vamos apresentar o **Alô Cidadão**."
+> "Bom dia *(ou boa tarde)*, professor, bom dia, pessoal. Nós somos o Willian, o Enzo e o Arthur, e vamos apresentar o **Alô Cidadão**."
 
 **[Slide 2 — O problema]**
 > "Todo mundo aqui já passou por uma rua esburacada, um poste apagado ou lixo acumulado. O problema é que o morador **não tem um lugar simples para reclamar e acompanhar** se aquilo vai ser resolvido. Ele liga, ninguém atende, e não fica registro de nada."
@@ -275,11 +275,11 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 > "Quem quiser pode abrir agora no celular: é só apontar a câmera para esse **QR code**." *(espere uns segundos)*
 
 **Passagem:**
-> "Para fechar, volto para o **Jadson**."
+> "Para fechar, volto para o **Willian**."
 
 ---
 
-### 👤 JADSON — Encerramento (~1 min)
+### 👤 WILLIAN — Encerramento (~1 min)
 **Slides 10 e 11**
 
 **[Slide 10 — Resumo / próximos passos]**
@@ -289,7 +289,7 @@ Arquivos: `banco/schema.sqlite.sql` e `banco/schema.postgres.sql`. As tabelas s�
 **[Slide 11 — Obrigado]**
 > "É isso. Obrigado pela atenção. Estamos abertos a perguntas."
 
-**Na hora das perguntas:** quem souber responde. Regra combinada: **banco e tecnologias → Jadson**, **telas e design → Enzo**, **código, segurança e hospedagem → Arthur**. Se ninguém souber: *"Boa pergunta. Não implementamos isso ainda, mas seria feito assim…"*
+**Na hora das perguntas:** quem souber responde. Regra combinada: **banco e tecnologias → Willian**, **telas e design → Enzo**, **código, segurança e hospedagem → Arthur**. Se ninguém souber: *"Boa pergunta. Não implementamos isso ainda, mas seria feito assim…"*
 
 ---
 

@@ -2,7 +2,7 @@
 
 Plataforma para registrar e acompanhar **denúncias de problemas públicos** (buracos, iluminação, esgoto, lixo...) nas cidades da Bahia. É inspirada no ReclameAqui.
 
-Projeto acadêmico de **Jadson, Enzo e Arthur**, feito a partir do site criado pelo Enzo Rafael.
+Projeto acadêmico de **Willian, Enzo e Arthur**, feito a partir do site criado pelo Enzo Rafael.
 
 **O que o site faz:** cadastro e login de moradores; as 4 operações (adicionar, buscar, atualizar e remover denúncias); histórico de atualizações de cada denúncia; mapa geral; estatísticas; painel da prefeitura.
 

@@ -152,7 +152,7 @@ function renderFooter() {
         <a href="denuncias.html?situacao=Solucionada">Problemas solucionados</a>
       </div>
     </div>
-    <div class="footer-bottom">Projeto acadêmico · Jadson, Enzo e Arthur · não vinculado a órgãos públicos</div>`;
+    <div class="footer-bottom">Projeto acadêmico · Willian, Enzo e Arthur · não vinculado a órgãos públicos</div>`;
 }
 
 /* ---------------------------------------------------------
