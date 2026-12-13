@@ -123,7 +123,7 @@
     reader.onload = ev => {
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, 800 / img.width);
+        const scale = Math.min(1, 800 / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
         canvas.width = img.width * scale; canvas.height = img.height * scale;
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -135,7 +135,7 @@
     reader.readAsDataURL(file);
   });
 
-  /* ---------- ADICIONAR: envia para o servidor (POST /api/denuncias) ---------- */
+  /* ---------- ADICIONAR: envia para o PHP (POST api/denuncias.php) ---------- */
   complaintForm.addEventListener("submit", async e=>{
     e.preventDefault();
     const botao = complaintForm.querySelector('button[type="submit"]');

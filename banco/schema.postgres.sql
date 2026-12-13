@@ -1,7 +1,7 @@
 -- =========================================================
 -- ALÔ CIDADÃO — Estrutura do banco (versão PostgreSQL / Supabase)
--- Mesmas tabelas do schema.sqlite.sql. Diferenças de "dialeto":
---   SERIAL no lugar de AUTOINCREMENT, DOUBLE PRECISION no lugar de REAL.
+-- Mesmas tabelas do schema.mysql.sql. Diferenças de "dialeto":
+--   SERIAL no lugar de AUTO_INCREMENT, TEXT no lugar de VARCHAR/DATETIME.
 -- =========================================================
 
 CREATE TABLE IF NOT EXISTS cidades (
@@ -58,7 +58,7 @@ CREATE INDEX IF NOT EXISTS idx_denuncias_cidade    ON denuncias(cidade_id);
 CREATE INDEX IF NOT EXISTS idx_denuncias_categoria ON denuncias(categoria_id);
 CREATE INDEX IF NOT EXISTS idx_historico_denuncia  ON historico(denuncia_id);
 
--- O site acessa o banco só pelo servidor (server.js). Ligamos o RLS
+-- O site acessa o banco só pelo PHP (pasta api/). Ligamos o RLS
 -- sem regras para que a API pública do Supabase não consiga ler nada.
 ALTER TABLE cidades    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE categorias ENABLE ROW LEVEL SECURITY;

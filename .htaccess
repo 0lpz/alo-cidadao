@@ -1,0 +1,7 @@
+# Abre o index.html ao entrar na pasta do site
+DirectoryIndex index.html
+
+# Bloqueia arquivos escondidos (.env, .git...) e os arquivos .md/.sql/.yaml
+<FilesMatch "^\.|\.(md|sql|yaml|yml|pptx)$|^Dockerfile$">
+  Require all denied
+</FilesMatch>

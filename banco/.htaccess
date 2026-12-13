@@ -1,0 +1,2 @@
+# A pasta banco/ não pode ser aberta pelo navegador (só o PHP usa estes arquivos)
+Require all denied

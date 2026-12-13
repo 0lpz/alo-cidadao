@@ -5,7 +5,7 @@
    • Sabe quem está logado (usuarioAtual)
    • Tem as funções que conversam com o servidor (api.*)
 
-      Navegador (páginas)  --fetch-->  server.js  --SQL-->  banco de dados
+      Navegador (páginas)  --fetch-->  arquivos PHP (pasta api/)  --SQL-->  banco de dados
    ========================================================= */
 
 const BAHIA_CENTER = [-12.6, -41.7];
@@ -49,27 +49,27 @@ async function chamarApi(caminho, opcoes = {}) {
 
 const api = {
   // Listas de apoio
-  listarCidades:     () => chamarApi("/api/cidades"),
-  listarCategorias:  () => chamarApi("/api/categorias"),
-  estatisticas:      () => chamarApi("/api/estatisticas"),
+  listarCidades:     () => chamarApi("api/cidades.php"),
+  listarCategorias:  () => chamarApi("api/categorias.php"),
+  estatisticas:      () => chamarApi("api/estatisticas.php"),
 
   // As 4 operações do CRUD
-  buscarDenuncias:   (filtros = {}) => chamarApi("/api/denuncias?" + new URLSearchParams(
+  buscarDenuncias:   (filtros = {}) => chamarApi("api/denuncias.php?" + new URLSearchParams(
                         Object.entries(filtros).filter(([, v]) => v !== "" && v != null && v !== false))), // BUSCAR
-  buscarDenuncia:    (id)        => chamarApi(`/api/denuncias/${id}`),                                     // BUSCAR (uma)
-  adicionarDenuncia: (dados)     => chamarApi("/api/denuncias", { method: "POST", body: dados }),          // ADICIONAR
-  atualizarDenuncia: (id, dados) => chamarApi(`/api/denuncias/${id}`, { method: "PUT", body: dados }),     // ATUALIZAR
-  removerDenuncia:   (id)        => chamarApi(`/api/denuncias/${id}`, { method: "DELETE" }),               // REMOVER
+  buscarDenuncia:    (id)        => chamarApi(`api/denuncias.php?id=${id}`),                                // BUSCAR (uma)
+  adicionarDenuncia: (dados)     => chamarApi("api/denuncias.php", { method: "POST", body: dados }),          // ADICIONAR
+  atualizarDenuncia: (id, dados) => chamarApi(`api/denuncias.php?id=${id}`, { method: "PUT", body: dados }),  // ATUALIZAR
+  removerDenuncia:   (id)        => chamarApi(`api/denuncias.php?id=${id}`, { method: "DELETE" }),            // REMOVER
 
   mudarSituacao:     (id, situacao, observacao) =>
-                       chamarApi(`/api/denuncias/${id}/situacao`, { method: "PATCH", body: { situacao, observacao } }),
-  apoiar:            (id, delta) => chamarApi(`/api/denuncias/${id}/apoio`, { method: "POST", body: { delta } }),
+                       chamarApi(`api/situacao.php?id=${id}`, { method: "PATCH", body: { situacao, observacao } }),
+  apoiar:            (id, delta) => chamarApi(`api/apoio.php?id=${id}`, { method: "POST", body: { delta } }),
 
   // Login
-  eu:        () => chamarApi("/api/eu"),
-  entrar:    (email, senha) => chamarApi("/api/entrar", { method: "POST", body: { email, senha } }),
-  cadastrar: (nome, email, senha) => chamarApi("/api/cadastro", { method: "POST", body: { nome, email, senha } }),
-  sair:      () => chamarApi("/api/sair", { method: "POST" }),
+  eu:        () => chamarApi("api/eu.php"),
+  entrar:    (email, senha) => chamarApi("api/entrar.php", { method: "POST", body: { email, senha } }),
+  cadastrar: (nome, email, senha) => chamarApi("api/cadastro.php", { method: "POST", body: { nome, email, senha } }),
+  sair:      () => chamarApi("api/sair.php", { method: "POST" }),
 };
 
 /* ---------------------------------------------------------
@@ -83,7 +83,7 @@ const sessaoPronta = api.eu()
   .finally(() => renderUserArea());
 
 function exigirLogin() {
-  if (!usuarioAtual) location.href = "entrar.html?voltar=" + encodeURIComponent(location.pathname.slice(1) + location.search);
+  if (!usuarioAtual) location.href = "entrar.html?voltar=" + encodeURIComponent((location.pathname.split("/").pop() || "index.html") + location.search);
   return !!usuarioAtual;
 }
 
