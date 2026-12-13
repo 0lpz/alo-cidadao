@@ -4,6 +4,8 @@ Plataforma para registrar e acompanhar **denúncias de problemas públicos** (bu
 
 Projeto acadêmico de **Willian, Enzo e Arthur**, feito a partir do site criado pelo Enzo Rafael.
 
+> **Para entender o código** (como o banco conecta, o que faz cada arquivo, perguntas do professor): leia o [COMO_FUNCIONA.md](COMO_FUNCIONA.md).
+
 **O que o site faz:** cadastro e login de moradores; as 4 operações (adicionar, buscar, atualizar e remover denúncias); histórico de atualizações de cada denúncia; mapa geral; estatísticas; painel da prefeitura.
 
 ---
