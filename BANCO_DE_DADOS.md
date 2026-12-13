@@ -2,24 +2,21 @@
 
 **Willian, Enzo e Arthur**
 
-Este material é só sobre o **banco de dados**: onde os dados ficam, como o site se liga ao banco e o que acontece, linha por linha, quando alguém adiciona, busca, atualiza ou remove uma denúncia. Os exemplos são **reais**: foram gerados usando o site de verdade.
+Este material é só sobre o **banco de dados**: onde os dados ficam, como o PHP se liga ao banco e o que acontece, linha por linha, quando alguém adiciona, busca, atualiza ou remove uma denúncia. Os exemplos são **reais**: foram gerados usando o site de verdade, com PHP e MySQL.
 
 ---
 
-## 1. Primeiro: o projeto NÃO usa PHP
+## 1. PHP + MySQL: quem faz o quê
 
-Muitos projetos de escola usam **PHP + MySQL**. O nosso usa **Node.js** no lugar do PHP. A ideia é exatamente a mesma, só muda a linguagem do servidor:
+| Peça | O que é | No Alô Cidadão |
+|---|---|---|
+| **Apache** | o servidor web: recebe o pedido do navegador e roda o arquivo `.php` | vem no XAMPP |
+| **PHP** | a linguagem do back-end: recebe os dados, confere e roda o SQL | pasta `api/` |
+| **PDO** | a parte do PHP que conecta no banco | `banco/conexao.php` |
+| **MySQL** | o banco de dados, onde as tabelas ficam | vem no XAMPP (banco `alo_cidadao`) |
+| **phpMyAdmin** | página para ver e mexer no MySQL pelo navegador | http://localhost/phpmyadmin |
 
-| Num projeto com PHP | No Alô Cidadão |
-|---|---|
-| Arquivos `.php` no servidor | `server.js` (JavaScript rodando no **Node.js**) |
-| `mysqli_connect(...)` ou `new PDO(...)` | `abrirBanco()` em `banco/conexao.js` |
-| `$stmt = $conn->prepare("... WHERE id = ?")` | `db.uma("... WHERE id = ?", [id])` |
-| `$_POST['titulo']` | `dados.titulo` (lido do pedido em JSON) |
-| MySQL | **SQLite** (no computador) e **PostgreSQL** (na internet) |
-| XAMPP / phpMyAdmin para ver o banco | **DB Browser for SQLite** ou o painel do **Supabase** |
-
-> **Se o professor perguntar "cadê o PHP?":** "A gente não usou PHP. O papel do PHP, que é receber o formulário e conversar com o banco, é feito pelo `server.js` em Node.js. É a mesma ideia: o navegador manda os dados, o servidor roda o SQL e devolve a resposta."
+> **Frase pronta:** "O navegador manda os dados para um arquivo PHP. O PHP confere, conecta no MySQL com o PDO e roda o SQL. A resposta volta em JSON e a página mostra."
 
 ---
 
@@ -29,58 +26,64 @@ Existem **dois lugares**, um para cada forma de rodar o site:
 
 | Como o site está rodando | Banco usado | Onde os dados ficam |
 |---|---|---|
-| No computador (`INICIAR.bat`, `http://localhost:3000`) | **SQLite** | No arquivo **`banco/alocidadao.db`**, dentro da pasta do projeto. Tudo num arquivo só. |
+| No computador (XAMPP, `http://localhost/alo-cidadao`) | **MySQL** | No MySQL do XAMPP, banco **`alo_cidadao`**. Os arquivos físicos ficam em `C:\xampp\mysql\data\alo_cidadao\`. Dá para ver tudo no **phpMyAdmin**. |
 | Na internet (`https://alo-cidadao.onrender.com`) | **PostgreSQL** | Nos servidores do **Supabase**, em **São Paulo**, na nuvem. |
 
-- **O arquivo `alocidadao.db` é o banco inteiro**: as 5 tabelas com todas as linhas. Se você copiar esse arquivo para outro computador, levou o banco junto. Se apagar, na próxima vez que ligar o servidor ele é **recriado** com os dados iniciais (as denúncias novas são perdidas).
 - **Os dois bancos são separados.** Uma denúncia criada no site da internet vai para o Supabase e **não aparece** no computador, e vice-versa.
-- **Quem decide qual usar** é o arquivo `banco/conexao.js`: se existir a configuração `DATABASE_URL` (só existe no Render, na internet), usa o PostgreSQL; senão, usa o arquivo SQLite.
+- **Quem decide qual usar** é o `banco/conexao.php`: se existir a configuração `DATABASE_URL` (só existe no Render, na internet), usa o PostgreSQL; senão, usa o MySQL do XAMPP.
+- **Por que PostgreSQL na internet?** O serviço gratuito que usamos para guardar o banco na nuvem (Supabase) é PostgreSQL. O PDO conecta nos dois do mesmo jeito e o SQL é o mesmo, então o resto do código não muda.
 
-> **Frase pronta:** "Quando eu adiciono uma denúncia no site, ela vira uma **linha nova na tabela `denuncias`**. No computador, essa tabela está dentro do arquivo `banco/alocidadao.db`. Na internet, está no PostgreSQL do Supabase."
+> **Frase pronta:** "Quando eu adiciono uma denúncia no site, ela vira uma **linha nova na tabela `denuncias`** do banco `alo_cidadao`, no MySQL. Dá para ver no phpMyAdmin."
 
 ---
 
-## 3. Como o site se liga ao banco (a "ligação")
+## 3. Como o PHP se liga ao banco (a "ligação")
 
-O navegador **nunca fala direto com o banco**. Sempre tem o servidor no meio:
+O navegador **nunca fala direto com o banco**. Sempre tem o PHP no meio:
 
 ```
- ┌─────────────┐   fetch (JSON)   ┌─────────────┐   SQL    ┌──────────────┐
- │  NAVEGADOR  │ ───────────────► │  server.js  │ ───────► │    BANCO     │
- │  (páginas)  │ ◄─────────────── │  (Node.js)  │ ◄─────── │ SQLite ou    │
- └─────────────┘   resposta JSON  └─────────────┘  linhas  │ PostgreSQL   │
-   public/*.html                  usa banco/conexao.js     └──────────────┘
-   public/app.js
+ ┌─────────────┐  fetch (JSON)  ┌──────────────────┐  SQL (PDO)  ┌──────────────┐
+ │  NAVEGADOR  │ ─────────────► │   arquivo PHP    │ ──────────► │    BANCO     │
+ │  (páginas)  │ ◄───────────── │  api/denuncias   │ ◄────────── │ MySQL (XAMPP)│
+ └─────────────┘ resposta JSON  │  .php            │   linhas    │ ou PostgreSQL│
+  *.html, app.js                └──────────────────┘             └──────────────┘
+                                 usa banco/conexao.php
 ```
 
-**Os 3 arquivos da ligação:**
+**Os 4 arquivos da ligação:**
 
-1. **`public/app.js`**: no navegador. A função `chamarApi` manda o pedido ao servidor com `fetch`. Ex.: `api.adicionarDenuncia(dados)` manda `POST /api/denuncias`.
-2. **`server.js`**: no servidor. Recebe o pedido, confere login e dados e chama a função do CRUD, que tem o SQL.
-3. **`banco/conexao.js`**: abre a conexão com o banco **uma vez**, quando o servidor liga, e oferece 3 funções para o `server.js` usar:
+1. **`app.js`**: no navegador. A função `chamarApi` manda o pedido ao PHP com `fetch`. Ex.: `api.adicionarDenuncia(dados)` manda `POST api/denuncias.php`.
+2. **`api/denuncias.php`**: recebe o pedido, vê o método (GET, POST, PUT, DELETE), confere login e dados.
+3. **`api/_crud.php`**: as funções do CRUD, com o **SQL**.
+4. **`banco/conexao.php`**: a conexão com o banco (PDO) e as funções que rodam o SQL:
 
 | Função | Usada para | Devolve |
 |---|---|---|
-| `db.todas(sql, valores)` | `SELECT` de várias linhas | uma lista de linhas |
-| `db.uma(sql, valores)` | `SELECT` de uma linha / `INSERT ... RETURNING id` | uma linha (ou `null`) |
-| `db.executar(sql, valores)` | `UPDATE` e `DELETE` | quantas linhas mudaram |
+| `todas($sql, $valores)` | `SELECT` de várias linhas | uma lista de linhas |
+| `uma($sql, $valores)` | `SELECT` de uma linha | uma linha (ou `null`) |
+| `executar($sql, $valores)` | `UPDATE` e `DELETE` | quantas linhas mudaram |
+| `inserir($sql, $valores)` | `INSERT` | o `id` da linha nova |
 
-**Como a conexão é aberta (no `conexao.js`):**
-```js
-async function abrirBanco() {
-  if (process.env.DATABASE_URL) return abrirPostgres(process.env.DATABASE_URL); // internet
-  return abrirSQLite(".../banco/alocidadao.db");                               // computador
-}
+**Como a conexão é aberta (no `conexao.php`):**
+```php
+// No XAMPP: servidor localhost, porta 3306, usuário root, sem senha
+$pdo = new PDO('mysql:host=localhost;port=3306;charset=utf8mb4', 'root', '', $opcoes);
+$pdo->exec('CREATE DATABASE IF NOT EXISTS `alo_cidadao` ...');   // cria o banco na 1ª vez
+$pdo->exec('USE `alo_cidadao`');
 ```
-- **SQLite:** `new DatabaseSync("alocidadao.db")`. É do próprio Node, não precisa instalar nada.
-- **PostgreSQL:** `new Pool({ connectionString: DATABASE_URL })`, da biblioteca **`pg`**. O "pool" deixa até 5 conexões abertas e reaproveita, em vez de abrir uma nova a cada pedido.
-- **`DATABASE_URL`** é o "endereço com senha" do banco: `postgresql://usuario:senha@servidor:5432/postgres`. Fica configurado **no painel do Render**, nunca no código nem no GitHub.
+- **`new PDO(endereço, usuário, senha)`** abre a conexão. O "endereço" (DSN) diz o tipo do banco (`mysql:`), o servidor e a porta.
+- **`charset=utf8mb4`** para os acentos (ç, ã, é) chegarem certos.
+- **`PDO::ERRMODE_EXCEPTION`** (nas `$opcoes`): se o SQL der erro, o PHP para e avisa, em vez de seguir com dado errado.
+- **Na internet**, o `DATABASE_URL` tem o "endereço com senha" do PostgreSQL (`postgresql://usuario:senha@servidor:5432/postgres`), e o PDO abre com `pgsql:` no lugar de `mysql:`. Essa senha fica **no painel do Render**, nunca no código nem no GitHub.
 
-**O que acontece quando o servidor liga** (`iniciar()`, no fim do `server.js`):
-1. `abrirBanco()` → conecta;
-2. roda o `schema.sqlite.sql` (ou `schema.postgres.sql`) → **cria as 5 tabelas se ainda não existirem** (`CREATE TABLE IF NOT EXISTS`);
-3. `popularBanco()` (`banco/popular.js`) → se as tabelas estiverem vazias, coloca 417 cidades, 9 categorias, a conta da prefeitura e 6 denúncias de exemplo;
-4. começa a aceitar pedidos na porta 3000.
+**Quando a conexão acontece:** a cada pedido. O PHP roda o arquivo do começo ao fim: abre a conexão na primeira consulta, usa para todas as consultas daquele pedido (a variável `static $pdo` guarda) e fecha sozinho no fim.
+
+**Na primeira vez que o site abre** (`prepararBanco`, no `conexao.php`):
+1. tenta `SELECT 1 FROM cidades` → deu erro, então as tabelas não existem;
+2. roda o `banco/schema.mysql.sql` → **cria as 5 tabelas** (`CREATE TABLE`);
+3. `popularBanco()` (`banco/popular.php`) → coloca 417 cidades, 9 categorias, a conta da prefeitura e 6 denúncias de exemplo.
+
+Da segunda vez em diante, o `SELECT 1 FROM cidades` funciona e ele pula essa parte.
 
 ---
 
@@ -98,62 +101,65 @@ async function abrirBanco() {
 ```
 
 ### `cidades`: as 417 cidades da Bahia
-| Coluna | Tipo | O que é |
+| Coluna | Tipo (MySQL) | O que é |
 |---|---|---|
-| `id` | inteiro, **chave primária** | número da cidade (criado sozinho) |
-| `nome` | texto, único | "Jequié" |
-| `latitude`, `longitude` | número decimal | posição do centro da cidade no mapa |
+| `id` | `INT AUTO_INCREMENT`, **chave primária** | número da cidade (criado sozinho) |
+| `nome` | `VARCHAR(100)`, único | "Jequié" |
+| `latitude`, `longitude` | `DOUBLE` | posição do centro da cidade no mapa |
 
 ### `categorias`: os tipos de problema
 | Coluna | Tipo | O que é |
 |---|---|---|
-| `id` | inteiro, chave primária | |
-| `nome` | texto, único | "Iluminação pública" |
-| `cor` | texto | cor da bolinha no mapa, ex.: `#F5B700` |
+| `id` | `INT AUTO_INCREMENT`, chave primária | |
+| `nome` | `VARCHAR(60)`, único | "Iluminação pública" |
+| `cor` | `VARCHAR(7)` | cor da bolinha no mapa, ex.: `#F5B700` |
 
 ### `usuarios`: moradores e a prefeitura
 | Coluna | Tipo | O que é |
 |---|---|---|
-| `id` | inteiro, chave primária | |
-| `nome`, `email` | texto (e-mail único) | |
-| `senha_hash` | texto | a senha **transformada** (hash). A senha de verdade nunca é guardada |
-| `papel` | texto | `cidadao` ou `prefeitura` (o banco só aceita esses dois: `CHECK`) |
-| `criado_em` | data/hora | |
+| `id` | `INT AUTO_INCREMENT`, chave primária | |
+| `nome`, `email` | `VARCHAR` (e-mail único) | |
+| `senha_hash` | `VARCHAR(255)` | a senha **transformada** (hash). A senha de verdade nunca é guardada |
+| `papel` | `VARCHAR(20)` | `cidadao` ou `prefeitura` (o banco só aceita esses dois: `CHECK`) |
+| `criado_em` | `DATETIME` | |
 
 ### `denuncias`: a tabela principal (onde acontece o CRUD)
 | Coluna | Tipo | O que é |
 |---|---|---|
-| `id` | inteiro, chave primária | número da denúncia |
-| `titulo`, `descricao`, `endereco` | texto, obrigatórios | o que a pessoa escreveu |
-| `nome_denunciante` | texto | nome de quem registrou |
-| `cidade_id` | inteiro, **chave estrangeira → cidades.id** | em qual cidade |
-| `categoria_id` | inteiro, **chave estrangeira → categorias.id** | qual tipo de problema |
-| `usuario_id` | inteiro, **chave estrangeira → usuarios.id** | quem registrou (dono) |
-| `situacao` | texto | `Aberta`, `Em andamento` ou `Solucionada` (só essas três: `CHECK`) |
-| `apoios` | inteiro | quantos ▲ recebeu (começa em 1) |
-| `latitude`, `longitude` | decimal | o ponto marcado no mapa (pode ficar vazio) |
-| `foto` | texto | a foto **transformada em texto** (base64) ou vazio |
-| `criada_em`, `atualizada_em` | data/hora | |
+| `id` | `INT AUTO_INCREMENT`, chave primária | número da denúncia |
+| `titulo`, `endereco` | `VARCHAR`, obrigatórios | o que a pessoa escreveu |
+| `descricao` | `TEXT`, obrigatório | texto longo |
+| `nome_denunciante` | `VARCHAR(100)` | nome de quem registrou |
+| `cidade_id` | `INT`, **chave estrangeira → cidades.id** | em qual cidade |
+| `categoria_id` | `INT`, **chave estrangeira → categorias.id** | qual tipo de problema |
+| `usuario_id` | `INT`, **chave estrangeira → usuarios.id** | quem registrou (dono) |
+| `situacao` | `VARCHAR(20)`, padrão `'Aberta'` | `Aberta`, `Em andamento` ou `Solucionada` (só essas três: `CHECK`) |
+| `apoios` | `INT`, padrão `1` | quantos ▲ recebeu |
+| `latitude`, `longitude` | `DOUBLE` | o ponto marcado no mapa (pode ficar vazio) |
+| `foto` | `MEDIUMTEXT` | a foto **transformada em texto** (base64) ou vazio |
+| `criada_em`, `atualizada_em` | `DATETIME` | |
 
 ### `historico`: a linha do tempo de cada denúncia
 | Coluna | Tipo | O que é |
 |---|---|---|
-| `id` | inteiro, chave primária | |
-| `denuncia_id` | inteiro, **chave estrangeira → denuncias.id**, `ON DELETE CASCADE` | de qual denúncia |
-| `usuario_id` | inteiro, chave estrangeira → usuarios.id | quem fez a mudança |
-| `autor` | texto | nome de quem fez |
-| `situacao` | texto | a situação naquele momento |
-| `observacao` | texto | ex.: "Prefeitura avisada." |
-| `criado_em` | data/hora | quando aconteceu |
+| `id` | `INT AUTO_INCREMENT`, chave primária | |
+| `denuncia_id` | `INT`, **chave estrangeira → denuncias.id**, `ON DELETE CASCADE` | de qual denúncia |
+| `usuario_id` | `INT`, chave estrangeira → usuarios.id | quem fez a mudança |
+| `autor` | `VARCHAR(100)` | nome de quem fez |
+| `situacao` | `VARCHAR(20)` | a situação naquele momento |
+| `observacao` | `VARCHAR(500)` | ex.: "Prefeitura avisada." |
+| `criado_em` | `DATETIME` | quando aconteceu |
 
 **Palavras que o professor pode usar:**
-- **Chave primária (PK):** a coluna que identifica cada linha sem repetir. Aqui é sempre o `id`, criado automaticamente (1, 2, 3…).
+- **Chave primária (PK):** a coluna que identifica cada linha sem repetir. Aqui é sempre o `id`, criado automaticamente (`AUTO_INCREMENT`: 1, 2, 3…).
 - **Chave estrangeira (FK):** uma coluna que guarda o `id` de **outra tabela**. Ex.: `denuncias.cidade_id = 213` quer dizer "a cidade 213", que é Jequié.
 - **Relacionamento 1 para N:** uma cidade tem **várias** denúncias; cada denúncia tem **uma** cidade.
 - **Normalização:** em vez de escrever "Jequié" em toda denúncia, guardamos só o número 213. O nome fica num lugar só (tabela `cidades`).
 - **`ON DELETE CASCADE`:** apagou a denúncia, o banco apaga sozinho o histórico dela.
 - **`CHECK`:** regra que o próprio banco confere (ex.: situação só pode ser uma das três).
-- **Índice:** um "atalho" para buscar rápido. Criamos índices em `cidade_id`, `categoria_id` e `denuncia_id`.
+- **`DEFAULT`:** valor padrão quando o PHP não manda (ex.: `situacao` começa como `Aberta`).
+- **`InnoDB`:** o tipo de tabela do MySQL que aceita chaves estrangeiras. **`utf8mb4`:** aceita acentos e emojis.
+- **Índice:** um "atalho" para buscar rápido. No MySQL, cada chave estrangeira já ganha um índice automático.
 
 ---
 
@@ -161,7 +167,7 @@ async function abrirBanco() {
 
 Exemplo real: o usuário **Willian** (id 2) registrou "Poste apagado na Rua A" em **Jequié**, categoria **Iluminação pública**, marcando o ponto no mapa.
 
-**Passo 1. O navegador manda isto para o servidor** (`POST /api/denuncias`, em JSON):
+**Passo 1. O navegador manda isto para o PHP** (`POST api/denuncias.php`, em JSON):
 ```json
 { "titulo": "Poste apagado na Rua A",
   "descricao": "Poste sem luz há 2 semanas.",
@@ -171,44 +177,49 @@ Exemplo real: o usuário **Willian** (id 2) registrou "Poste apagado na Rua A" e
 ```
 Repare: a página manda o **número** da cidade (213) e da categoria (2), não o nome. É o `value` de cada opção do `<select>`.
 
-**Passo 2. O servidor confere** (`validarDenuncia`): campos preenchidos, cidade 213 existe (`SELECT id FROM cidades WHERE id = 213`), categoria 2 existe. E confere quem está logado pelo cookie: usuário 2, Willian.
+**Passo 2. O PHP lê e confere.** O `api/denuncias.php` lê o JSON (`lerCorpo()` → `json_decode`), vê quem está logado (`$_SESSION['usuario_id']` = 2, Willian) e chama `validarDenuncia`: campos preenchidos, cidade 213 existe (`SELECT id FROM cidades WHERE id = ?`), categoria 2 existe.
 
-**Passo 3. O servidor roda este SQL** (função `adicionarDenuncia`):
-```sql
-INSERT INTO denuncias (titulo, descricao, endereco, nome_denunciante, usuario_id,
-                       cidade_id, categoria_id, latitude, longitude, foto,
-                       criada_em, atualizada_em)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id
+**Passo 3. O PHP roda este SQL** (função `adicionarDenuncia`, em `api/_crud.php`):
+```php
+$id = inserir('INSERT INTO denuncias (titulo, descricao, endereco, nome_denunciante, usuario_id,
+                                      cidade_id, categoria_id, latitude, longitude, foto,
+                                      criada_em, atualizada_em)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [$dados['titulo'], $dados['descricao'], ..., $momento, $momento]);
 ```
-Cada `?` é trocado pelo valor correspondente, na ordem. O banco cria o `id` sozinho e devolve (`RETURNING id`): **7**.
+Cada `?` é trocado pelo valor correspondente, na ordem. O MySQL cria o `id` sozinho (`AUTO_INCREMENT`) e o PHP pega com `lastInsertId()`: **7**.
 
-**Passo 4. Esta linha nova aparece na tabela `denuncias`:**
+**Passo 4. Esta linha nova aparece na tabela `denuncias`** (no phpMyAdmin: `alo_cidadao` → `denuncias` → Visualizar):
 
 | id | titulo | nome_denunciante | cidade_id | categoria_id | usuario_id | situacao | apoios | latitude | longitude | foto | criada_em |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **7** | Poste apagado na Rua A | Willian | **213** | **2** | **2** | Aberta | 1 | -13.857 | -40.083 | *(vazio)* | 2026-12-13 19:33:04 |
+| **7** | Poste apagado na Rua A | Willian | **213** | **2** | **2** | Aberta | 1 | -13.857 | -40.083 | *NULL* | 2026-12-13 20:23:44 |
 
 - `situacao` = "Aberta" e `apoios` = 1 **não foram enviados**: são o **valor padrão** (`DEFAULT`) da tabela.
-- `foto` ficou vazia porque não mandamos foto. Se mandar, a página diminui a imagem e transforma em texto (base64, começa com `data:image/jpeg;base64,...`), e esse texto vai nessa coluna.
+- `foto` ficou `NULL` porque não mandamos foto. Se mandar, a página diminui a imagem e transforma em texto (base64, começa com `data:image/jpeg;base64,...`), e esse texto vai nessa coluna.
 
-**Passo 5. Também entra uma linha no `historico`:**
+**Passo 5. Também entra uma linha no `historico`** (função `registrarHistorico`):
 ```sql
 INSERT INTO historico (denuncia_id, usuario_id, autor, situacao, observacao, criado_em)
-VALUES (7, 2, 'Willian', 'Aberta', 'Denúncia registrada.', '2026-12-13 19:33:04')
+VALUES (7, 2, 'Willian', 'Aberta', 'Denúncia registrada.', '2026-12-13 20:23:44')
 ```
 
-**Passo 6. O servidor busca a denúncia de volta com JOIN** (para mandar os nomes, não só os números) e responde **201 Created**. A página então abre `denuncia.html?id=7`.
+**Passo 6. O PHP busca a denúncia de volta com JOIN** (para mandar os nomes, não só os números) e responde **201 Created** com `echo json_encode(...)`. A página então abre `denuncia.html?id=7`.
 
-> **Resumo para falar:** "O formulário vira JSON, vai pelo `fetch` até o `server.js`. Ele valida e faz um `INSERT` na tabela `denuncias`, que cria a linha 7, e um `INSERT` no `historico`. A cidade e a categoria ficam guardadas como número, que são chaves estrangeiras."
+> **Resumo para falar:** "O formulário vira JSON, vai pelo `fetch` até o `api/denuncias.php`. O PHP valida e faz um `INSERT` na tabela `denuncias`, que cria a linha 7, e um `INSERT` no `historico`. A cidade e a categoria ficam guardadas como número, que são chaves estrangeiras."
 
 ---
 
 ## 6. BUSCAR: como os dados saem do banco
 
-Quando a página **Denúncias** abre, ela pede `GET /api/denuncias`. Com filtros, por exemplo **cidade = Jequié** e o texto **"poste"**: `GET /api/denuncias?cidade_id=213&busca=poste`.
+Quando a página **Denúncias** abre, ela pede `GET api/denuncias.php`. Com filtros, por exemplo **cidade = Jequié** e o texto **"poste"**: `GET api/denuncias.php?cidade_id=213&busca=poste`. O PHP lê os filtros em **`$_GET`**.
 
-O servidor (`buscarDenuncias`) monta o SQL juntando só os filtros que vieram:
+A função `buscarDenuncias` monta o SQL juntando só os filtros que vieram:
+```php
+if (!empty($filtros['cidade_id'])) { $condicoes[] = 'd.cidade_id = ?'; $valores[] = (int) $filtros['cidade_id']; }
+if (!empty($filtros['busca']))     { $condicoes[] = '(LOWER(d.titulo) LIKE ? OR ...)'; ... }
+```
+O SQL que vai para o banco fica assim:
 ```sql
 SELECT d.id, d.titulo, d.situacao, d.apoios, ...,
        ci.nome AS cidade, ca.nome AS categoria, ca.cor AS categoria_cor
@@ -223,17 +234,17 @@ SELECT d.id, d.titulo, d.situacao, d.apoios, ...,
 - **`JOIN`** junta as tabelas: a denúncia tem `cidade_id = 213`, e o JOIN busca na tabela `cidades` o nome "Jequié". Por isso a tela mostra o nome.
 - **`LIKE '%poste%'`** encontra "poste" em qualquer parte do texto. `LOWER` deixa tudo minúsculo para "Poste" e "poste" serem iguais.
 - **`ORDER BY`**: mais apoiadas primeiro.
-- A resposta vai para o navegador em **JSON**, e a página desenha um cartão para cada linha.
+- O PHP devolve a lista em **JSON** (`json_encode`), e a página desenha um cartão para cada linha.
 
-Dá para ver essa resposta no navegador: **https://alo-cidadao.onrender.com/api/denuncias**.
+Dá para ver essa resposta no navegador: **http://localhost/alo-cidadao/api/denuncias.php** (ou https://alo-cidadao.onrender.com/api/denuncias.php).
 
 ---
 
 ## 7. ATUALIZAR: o que muda no banco
 
-O Willian (ou a prefeitura) editou a denúncia 7 e mudou a situação para **Em andamento**, com a observação "Prefeitura avisada.". O navegador manda `PUT /api/denuncias/7`.
+O Willian (ou a prefeitura) editou a denúncia 7 e mudou a situação para **Em andamento**, com a observação "Prefeitura avisada.". O navegador manda `PUT api/denuncias.php?id=7`.
 
-O servidor primeiro confere a **permissão** (`podeEditar`): só o dono (`usuario_id = 2`) ou a prefeitura. Depois:
+O PHP primeiro confere a **permissão** (`podeEditar`): só o dono (`usuario_id = 2`) ou a prefeitura. Senão responde **403**. Depois (função `atualizarDenuncia`):
 ```sql
 UPDATE denuncias
    SET titulo = ?, descricao = ?, endereco = ?, cidade_id = ?, categoria_id = ?,
@@ -244,25 +255,25 @@ UPDATE denuncias
 
 | | id | situacao | atualizada_em |
 |---|---|---|---|
-| antes | 7 | Aberta | 19:33:04 |
+| antes | 7 | Aberta | 20:23:44 |
 | depois | 7 | **Em andamento** | *(hora da mudança)* |
 
 Como a situação mudou, entra **mais uma linha** no `historico`:
 
-| id | denuncia_id | autor | situacao | observacao |
-|---|---|---|---|---|
-| 11 | 7 | Willian | Aberta | Denúncia registrada. |
-| **12** | **7** | **Willian** | **Em andamento** | **Prefeitura avisada.** |
+| id | denuncia_id | usuario_id | autor | situacao | observacao |
+|---|---|---|---|---|---|
+| 11 | 7 | 2 | Willian | Aberta | Denúncia registrada. |
+| **12** | **7** | **2** | **Willian** | **Em andamento** | **Prefeitura avisada.** |
 
 O `UPDATE` **substitui** os valores na mesma linha (a 7 continua sendo a 7). O histórico é que guarda o passado.
 
-O **painel da prefeitura** usa `PATCH /api/denuncias/7/situacao`, que muda só a situação, mas no fim faz o mesmo `UPDATE` + `INSERT` no histórico.
+O **painel da prefeitura** usa `PATCH api/situacao.php?id=7`, que muda só a situação, mas no fim chama a mesma `atualizarDenuncia`: `UPDATE` + `INSERT` no histórico.
 
 ---
 
 ## 8. REMOVER: o que sai do banco
 
-Botão **Remover** → `DELETE /api/denuncias/7` → o servidor confere a permissão e roda:
+Botão **Remover** → `DELETE api/denuncias.php?id=7` → o PHP confere a permissão e roda (função `removerDenuncia`):
 ```sql
 DELETE FROM denuncias WHERE id = ?     -- 7
 ```
@@ -277,40 +288,43 @@ DELETE FROM denuncias WHERE id = ?     -- 7
 
 | Coisa | Vai para onde |
 |---|---|
-| **Cadastro de usuário** | Linha nova em `usuarios`. A senha vira hash: `senha123` é guardada como `4b51ebe5...:a3d71cb4...` (o sal, dois pontos, o hash). Ninguém consegue voltar do hash para a senha. |
-| **Login** | Não grava nada no banco. O servidor confere a senha e manda um **cookie** para o navegador (o "crachá" de quem está logado). |
+| **Cadastro de usuário** | Linha nova em `usuarios` (`api/cadastro.php`). A senha vira hash com `password_hash`: `senha123` é guardada como `$2y$10$30PtdV7CY3fs...` (60 letras). `$2y$` quer dizer **bcrypt**, `10` é o "custo" e o resto é o sal + o hash. Ninguém consegue voltar do hash para a senha. |
+| **Login** | Não grava nada no banco. O `api/entrar.php` confere a senha com `password_verify` e guarda o id em **`$_SESSION`** (a sessão fica no servidor; o navegador recebe só um cookie com o número da sessão). |
 | **Foto da denúncia** | Coluna `foto` da tabela `denuncias`, como texto base64. |
 | **Ponto no mapa** | Colunas `latitude` e `longitude` da denúncia. |
-| **Apoio (▲)** | `UPDATE denuncias SET apoios = apoios + 1`. Para não apoiar duas vezes, o **navegador** lembra (no `localStorage`), não o banco. |
-| **Estatísticas** | Não guarda nada: são calculadas na hora com `COUNT(*)` e `GROUP BY`. |
+| **Apoio (▲)** | `UPDATE denuncias SET apoios = apoios + 1` (`api/apoio.php`). Para não apoiar duas vezes, o **navegador** lembra (no `localStorage`), não o banco. |
+| **Estatísticas** | Não guarda nada: são calculadas na hora com `COUNT(*)` e `GROUP BY` (`api/estatisticas.php`). |
 | **Formulário de contato** | Não vai para lugar nenhum (é só demonstração). |
 
 ---
 
 ## 10. O `?` no SQL (pergunta certa do professor)
 
-O servidor **nunca cola** o texto da pessoa dentro do SQL. Ele escreve `?` e manda o valor **separado**:
-```js
-db.uma("SELECT * FROM usuarios WHERE email = ?", [email]);   // ✅ seguro
-// "SELECT * FROM usuarios WHERE email = '" + email + "'"     // ❌ perigoso
+O PHP **nunca cola** o texto da pessoa dentro do SQL. Ele escreve `?`, **prepara** o comando e manda o valor **separado**. Isso se chama **prepared statement**:
+```php
+$consulta = $pdo->prepare("SELECT * FROM usuarios WHERE email = ?");   // ✅ seguro
+$consulta->execute([$email]);
+
+// $pdo->query("SELECT * FROM usuarios WHERE email = '" . $email . "'"); // ❌ perigoso
 ```
 Se alguém digitar `' OR '1'='1` no e-mail, com o `?` o banco procura um e-mail com esse texto estranho e não acha nada. Do jeito perigoso, isso mudaria o comando: é o **SQL Injection**.
 
-Detalhe: o SQLite usa `?`, e o PostgreSQL usa `$1, $2, $3`. O `conexao.js` tem uma função (`converter`) que troca cada `?` por `$1`, `$2`… automaticamente. Por isso o mesmo SQL do `server.js` funciona nos dois bancos.
+No nosso código, as funções `todas`, `uma`, `executar` e `inserir` (do `conexao.php`) **sempre** usam `prepare` + `execute`. Então todo SQL do projeto é protegido.
 
 ---
 
 ## 11. Como MOSTRAR o banco para o professor
 
-### Opção A: o banco do computador (arquivo SQLite)
-1. Instalem o **DB Browser for SQLite** (grátis: https://sqlitebrowser.org).
-2. Liguem o site com o `INICIAR.bat` e criem uma denúncia.
-3. No DB Browser: **Abrir banco de dados** → escolham `banco/alocidadao.db` dentro da pasta do projeto.
-4. Aba **"Navegar dados"** → escolham a tabela `denuncias`: a denúncia nova está lá, na última linha.
-5. Aba **"Estrutura do banco"**: mostra as 5 tabelas e as colunas.
-6. Aba **"Executar SQL"**: dá para rodar os comandos da seção 12 na frente do professor.
+### Opção A: phpMyAdmin (o banco do computador)
+1. No **XAMPP Control Panel**, **Start** no Apache e no MySQL.
+2. Abram o site (`http://localhost/alo-cidadao`) e criem uma denúncia.
+3. Abram **http://localhost/phpmyadmin** → no lado esquerdo, cliquem em **`alo_cidadao`**.
+4. Cliquem na tabela **`denuncias`** → aba **Visualizar**: a denúncia nova está lá, na última linha.
+5. Aba **Estrutura**: mostra as colunas, os tipos, a chave primária (ícone de chave) e os índices.
+6. Banco `alo_cidadao` → aba **Designer**: desenha as 5 tabelas com as linhas das chaves estrangeiras (ótimo para mostrar os relacionamentos).
+7. Aba **SQL**: dá para rodar os comandos da seção 12 na frente do professor.
 
-> Depois de mudar algo no site, cliquem em **atualizar** (F5) no DB Browser para ver a mudança.
+> Depois de mudar algo no site, cliquem de novo na tabela no phpMyAdmin para ver a mudança.
 
 ### Opção B: o banco da internet (Supabase)
 1. Entrem em https://supabase.com com a conta do projeto e abram o projeto **alo-cidadao**.
@@ -318,12 +332,12 @@ Detalhe: o SQLite usa `?`, e o PostgreSQL usa `$1, $2, $3`. O `conexao.js` tem u
 3. Ou **SQL Editor** → colem um comando da seção 12 e cliquem em **Run**.
 4. A tabela `usuarios` **não abre no Table Editor, de propósito**: o painel não tem permissão de ler a coluna das senhas. Para ver os usuários, usem no SQL Editor: `SELECT id, nome, email, papel FROM usuarios;`.
 
-### Opção C: sem instalar nada
-Abram no navegador **https://alo-cidadao.onrender.com/api/denuncias**: é o que o banco devolveu, em JSON.
+### Opção C: sem nada além do navegador
+Abram **http://localhost/alo-cidadao/api/denuncias.php**: é o que o banco devolveu, em JSON. E **api/saude.php** mostra se o PHP conectou no banco (`"banco": "MySQL"`).
 
 ---
 
-## 12. Comandos SQL para treinar (e mostrar)
+## 12. Comandos SQL para treinar (e mostrar no phpMyAdmin)
 
 ```sql
 -- todas as denúncias, com o nome da cidade e da categoria
@@ -345,29 +359,33 @@ SELECT titulo FROM denuncias WHERE situacao = 'Aberta';
 
 -- buscar por texto
 SELECT titulo FROM denuncias WHERE LOWER(titulo) LIKE '%buraco%';
+
+-- os usuários (repare que a senha é só o hash)
+SELECT id, nome, email, papel, senha_hash FROM usuarios;
 ```
 
 ---
 
 ## 13. Perguntas sobre o banco (com resposta)
 
-1. **"Que banco vocês usaram?"** → SQLite no computador e PostgreSQL (no Supabase) na internet. Os dois são bancos relacionais, usam SQL e têm as mesmas 5 tabelas.
-2. **"Por que dois?"** → SQLite roda sem instalar nada (é um arquivo), ótimo para testar. Na internet o servidor do Render não guarda arquivos para sempre, então usamos um banco na nuvem.
-3. **"Como o site se conecta ao banco?"** → Seção 3. Navegador → `fetch` → `server.js` → `conexao.js` → banco. A conexão é aberta uma vez quando o servidor liga.
-4. **"Onde fica a senha do banco?"** → Na variável `DATABASE_URL`, configurada no Render. Não está no código nem no GitHub (o `.env` está no `.gitignore`).
-5. **"Quando adiciono uma denúncia, para onde ela vai?"** → Seção 5: vira uma linha nova na tabela `denuncias` (e uma no `historico`). No computador, no arquivo `alocidadao.db`; na internet, no Supabase.
-6. **"Mostra essa denúncia no banco."** → Seção 11.
-7. **"Quem cria as tabelas?"** → O próprio servidor, ao ligar, roda o `schema.sql` com `CREATE TABLE IF NOT EXISTS`.
-8. **"De onde vieram as 417 cidades?"** → Do arquivo `banco/cidades.json`. O `popular.js` insere na primeira vez.
+1. **"Que banco vocês usaram?"** → MySQL, no XAMPP. Na internet, PostgreSQL no Supabase. Os dois são bancos relacionais, usam SQL e têm as mesmas 5 tabelas.
+2. **"Como o PHP se conecta ao banco?"** → Com o **PDO**, no `banco/conexao.php`: `new PDO('mysql:host=localhost;port=3306', 'root', '')`. Seção 3.
+3. **"Por que PDO e não mysqli?"** → O PDO funciona com vários bancos (MySQL e PostgreSQL) com o mesmo código, e tem prepared statements com `?`. O `mysqli` só funciona com MySQL.
+4. **"Onde fica a senha do banco?"** → No XAMPP o MySQL usa `root` sem senha (padrão do XAMPP, só no computador). Na internet, na variável `DATABASE_URL`, configurada no Render. Não está no código nem no GitHub (o `.env` está no `.gitignore`).
+5. **"Quando adiciono uma denúncia, para onde ela vai?"** → Seção 5: vira uma linha nova na tabela `denuncias` do banco `alo_cidadao` (e uma no `historico`). Na internet, no Supabase.
+6. **"Mostra essa denúncia no banco."** → Seção 11 (phpMyAdmin).
+7. **"Quem cria as tabelas?"** → O próprio PHP, na primeira vez que o site abre: o `conexao.php` roda o `schema.mysql.sql`. Também dá para importar esse arquivo no phpMyAdmin (aba **Importar**).
+8. **"De onde vieram as 417 cidades?"** → Do arquivo `banco/cidades.json`. O `popular.php` lê com `json_decode` e insere na primeira vez.
 9. **"Qual a chave primária de denúncias? E as estrangeiras?"** → PK: `id`. FKs: `cidade_id`, `categoria_id`, `usuario_id`.
 10. **"Por que a cidade é um número na denúncia?"** → Normalização: o nome fica só na tabela `cidades`; a denúncia guarda o `id`. O `JOIN` busca o nome na hora de mostrar.
 11. **"O que é JOIN?"** → Juntar linhas de tabelas diferentes pela chave. Seção 6.
 12. **"Se apagar a denúncia, o que acontece com o histórico?"** → É apagado junto (`ON DELETE CASCADE`).
-13. **"E se tentar salvar uma situação que não existe?"** → O servidor recusa (400). E, mesmo que passasse, o `CHECK` do banco recusaria.
-14. **"Como vocês guardam a senha?"** → Hash com scrypt e sal (coluna `senha_hash`). Seção 9.
-15. **"Onde fica a foto?"** → Na coluna `foto`, como texto base64. *(Melhoria futura: guardar num serviço de arquivos e salvar só o link.)*
-16. **"Como evitam SQL Injection?"** → Parâmetros `?`. Seção 10.
+13. **"E se tentar salvar uma situação que não existe?"** → O PHP recusa (400). E, mesmo que passasse, o `CHECK` do banco recusaria.
+14. **"Como vocês guardam a senha?"** → `password_hash` (bcrypt), coluna `senha_hash`. No login, `password_verify`. Seção 9.
+15. **"Onde fica a foto?"** → Na coluna `foto` (`MEDIUMTEXT`), como texto base64. *(Melhoria futura: salvar o arquivo numa pasta e guardar só o caminho no banco.)*
+16. **"Como evitam SQL Injection?"** → Prepared statements: `prepare` + `execute` com `?`. Seção 10.
 17. **"O que é UPDATE / DELETE sem WHERE?"** → Mudaria/apagaria **todas** as linhas. Por isso todos os nossos têm `WHERE id = ?`.
-18. **"Como funciona a contagem das estatísticas?"** → `COUNT(*)` com `GROUP BY` (seção 12), calculado na hora.
-19. **"Dá para ver o banco funcionando?"** → Sim: criar uma denúncia no site e mostrar a linha nova no DB Browser ou no Supabase.
-20. **"E se o banco cair?"** → O site continua abrindo, mas não consegue listar nem salvar (aparece erro). Os dados não se perdem: ficam no banco e voltam quando ele volta.
+18. **"Como funciona a contagem das estatísticas?"** → `COUNT(*)` com `GROUP BY` (seção 12), calculado na hora em `api/estatisticas.php`.
+19. **"Dá para ver o banco funcionando?"** → Sim: criar uma denúncia no site e mostrar a linha nova no phpMyAdmin.
+20. **"Como o PHP pega o id da denúncia nova?"** → O MySQL cria o id com `AUTO_INCREMENT` e o PHP pega com `$pdo->lastInsertId()` (função `inserir`). No PostgreSQL usamos `RETURNING id`.
+21. **"E se o MySQL estiver desligado?"** → O PDO não consegue conectar, o PHP responde erro 500 e as páginas mostram aviso. Os dados não se perdem: ficam no banco e voltam quando o MySQL liga de novo.
